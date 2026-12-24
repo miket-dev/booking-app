@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "vitest";
-import { bookableSlotAt, generateSlots, slotAt, type Schedule } from "@/lib/slots";
+import { bookableSlotAt, generateSlots, localDate, slotAt, type Schedule } from "@/lib/slots";
 
 const ALL_DAYS = [1, 2, 3, 4, 5, 6, 7];
 
@@ -104,6 +104,13 @@ describe("current time and dates", () => {
   test.each(["Pacific/Kiritimati", "Pacific/Pago_Pago"])("%s gets a complete day", (timezone) => {
     expect(minutesOn(allDay(timezone), NOW, "2026-12-27")).toHaveLength(24);
   });
+});
+
+test("localDate follows the given timezone around midnight", () => {
+  const instant = new Date("2026-12-24T21:30:00Z");
+  expect(localDate(instant, "Europe/Moscow")).toBe("2026-12-25");
+  expect(localDate(instant, "UTC")).toBe("2026-12-24");
+  expect(localDate(new Date("2026-12-24T03:00:00Z"), "America/New_York")).toBe("2026-12-23");
 });
 
 describe("clock changes", () => {

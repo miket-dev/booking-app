@@ -1,1 +1,96 @@
 @import "tailwindcss";
+
+/* light-dark(light, dark): the theme follows the system through color-scheme. */
+@theme {
+  --color-*: initial;
+  --color-page: light-dark(#f6f7f7, #14181c);
+  --color-surface: light-dark(#ffffff, #1b2025);
+  --color-sunken: light-dark(#eff1f1, #232a30);
+  --color-ink: light-dark(#15201d, #e8eceb);
+  --color-ink-muted: light-dark(#5a6663, #a3afac);
+  --color-line: light-dark(#dfe4e2, #30383e);
+  --color-control-line: light-dark(#7f8b87, #74817e);
+  --color-accent: light-dark(#12594a, #7ccbb2);
+  --color-accent-hover: light-dark(#0c4539, #98dac5);
+  --color-on-accent: light-dark(#ffffff, #0e211b);
+  --color-accent-soft: light-dark(#eaf3f0, #20312d);
+  --color-warn: light-dark(#8a5200, #ebb765);
+  --color-danger: light-dark(#a92b24, #ffa79d);
+  --color-focus: light-dark(#1d4fc4, #a9c6ff);
+  --color-backdrop: light-dark(rgb(21 32 29 / 0.4), rgb(5 8 10 / 0.65));
+
+  --text-*: initial;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: clamp(1.875rem, 1.4rem + 2vw, 2.875rem);
+
+  --radius-*: initial;
+  --radius-cell: 6px;
+  --radius-control: 8px;
+  --radius-panel: 12px;
+
+  --shadow-*: initial;
+  --shadow-panel: 0 1px 2px rgb(21 32 29 / 0.05);
+  --shadow-sheet: 0 -4px 24px rgb(21 32 29 / 0.14);
+
+  --breakpoint-lg: 62.5rem;
+  --container-page: 74rem;
+  --container-form: 27.5rem;
+  --default-transition-duration: 140ms;
+}
+
+@theme inline {
+  --font-sans: var(--font-golos), "Segoe UI", system-ui, sans-serif;
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    line-height: 1.5;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-size: var(--text-2xl);
+    letter-spacing: -0.02em;
+  }
+
+  h2 {
+    font-size: var(--text-lg);
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}

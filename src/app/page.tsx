@@ -1,8 +1,31 @@
-export default function HomePage() {
+import { connection } from "next/server";
+import { ExampleCalendar } from "@/components/example-calendar";
+import { ButtonLink } from "@/components/ui/button";
+import { localDate } from "@/lib/slots";
+
+export default async function HomePage() {
+  // The example starts from today, so the page must not be frozen at build time.
+  await connection();
+  const today = localDate(new Date(), "Europe/Moscow");
+
   return (
-    <main className="mx-auto max-w-xl p-6">
-      <h1 className="text-2xl font-semibold">Запишись</h1>
-      <p className="mt-2">Сервис онлайн-записи скоро откроется.</p>
+    <main className="mx-auto grid max-w-page gap-8 px-4 pt-4 pb-18 lg:grid-cols-[minmax(0,1fr)_30rem] lg:items-center lg:gap-18 lg:px-8 lg:pt-18">
+      <div>
+        <h1 className="text-3xl leading-[1.08] tracking-[-0.025em]">
+          Клиенты сами выбирают свободное время
+        </h1>
+        <p className="mt-4 max-w-[34ch] text-lg">
+          Настройте расписание за пару минут и отправьте ссылку. Клиенты запишутся с телефона, без
+          пароля и приложения.
+        </p>
+        <div className="mt-6 grid gap-3 sm:flex">
+          <ButtonLink href="/register">Создать расписание</ButtonLink>
+          <ButtonLink href="/login" variant="quiet">
+            Войти
+          </ButtonLink>
+        </div>
+      </div>
+      <ExampleCalendar today={today} />
     </main>
   );
 }

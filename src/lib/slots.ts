@@ -49,6 +49,10 @@ function toLocal(time: number, timezone: string) {
   };
 }
 
+/** Calendar date (YYYY-MM-DD) at this instant in the given timezone. */
+export const localDate = (instant: Date, timezone: string) =>
+  toLocal(instant.getTime(), timezone).date;
+
 // ISO weekday: 1 is Monday, 7 is Sunday.
 function weekdayOf(date: string) {
   const day = new Date(date).getUTCDay();
