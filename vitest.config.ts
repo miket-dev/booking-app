@@ -1,0 +1,15 @@
+import "dotenv/config";
+import { fileURLToPath } from "node:url";
+import { defineConfig } from "vitest/config";
+import { getTestDatabaseUrl } from "./tests/test-database.ts";
+
+export default defineConfig({
+  resolve: {
+    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+  },
+  test: {
+    include: ["tests/{unit,integration}/**/*.test.ts"],
+    globalSetup: "./tests/global-setup.ts",
+    env: { DATABASE_URL: getTestDatabaseUrl() },
+  },
+});

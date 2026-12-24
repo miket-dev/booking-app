@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Запишись</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..600&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================
+   Токены. Переносятся в @theme Tailwind один к одному.
+   light-dark(светлая, тёмная): тему выбирает color-scheme.
+   Один акцент: зелёный отвечает за действие, выбор и наличие мест.
+   ========================================================== */
+:root{
+  color-scheme:light dark;
+
+  /* Цвет: основа */
+  --color-page:light-dark(#F6F7F7,#14181C);
+  --color-surface:light-dark(#FFFFFF,#1B2025);
+  --color-sunken:light-dark(#EFF1F1,#232A30);
+  --color-ink:light-dark(#15201D,#E8ECEB);
+  --color-ink-muted:light-dark(#5A6663,#A3AFAC);
+  --color-line:light-dark(#DFE4E2,#30383E);
+  --color-control-line:light-dark(#7F8B87,#74817E);
+  /* Цвет: акцент */
+  --color-accent:light-dark(#12594A,#7CCBB2);
+  --color-accent-hover:light-dark(#0C4539,#98DAC5);
+  --color-on-accent:light-dark(#FFFFFF,#0E211B);
+  --color-accent-soft:light-dark(#EAF3F0,#20312D);
+  --color-warn:light-dark(#8A5200,#EBB765);
+  /* Цвет: сообщения */
+  --color-danger:light-dark(#A92B24,#FFA79D);
+  --color-focus:light-dark(#1D4FC4,#A9C6FF);
+  --color-backdrop:light-dark(rgb(21 32 29 / .4),rgb(5 8 10 / .65));
+
+  /* Шрифты */
+  --font-display:"Golos Text","Segoe UI",system-ui,sans-serif;
+  --font-body:"Golos Text","Segoe UI",system-ui,sans-serif;
+  --font-code:ui-monospace,"SF Mono",Consolas,monospace;
+  --text-sm:.875rem;
+  --text-base:1rem;
+  --text-lg:1.0625rem;
+  --text-xl:1.25rem;
+  --text-2xl:1.5rem;
+  --text-3xl:clamp(1.875rem,1.4rem + 2vw,2.875rem);
+  --leading-tight:1.2;
+  --leading-body:1.5;
+  --weight-normal:400;
+  --weight-medium:500;
+  --weight-bold:600;
+
+  /* Отступы */
+  --space-1:4px;
+  --space-2:8px;
+  --space-3:12px;
+  --space-4:16px;
+  --space-5:24px;
+  --space-6:32px;
+  --space-7:48px;
+  --space-8:72px;
+
+  /* Размеры */
+  --size-tap:44px;
+  --size-control:48px;
+  --size-day:52px;
+  --size-slot:68px;
+  --size-form:440px;
+  --size-page:1184px;
+  --size-aside:348px;
+
+  /* Скругления */
+  --radius-cell:6px;
+  --radius-control:8px;
+  --radius-panel:12px;
+
+  /* Тени */
+  --shadow-panel:0 1px 2px rgb(21 32 29 / .05);
+  --shadow-sheet:0 -4px 24px rgb(21 32 29 / .14);
+
+  /* Движение */
+  --ease-out:cubic-bezier(.2,.7,.2,1);
+  --time-fast:140ms;
+  --time-open:220ms;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+
+/* ---------- Основа ---------- */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--color-page);color:var(--color-ink);font:var(--weight-normal) var(--text-base)/var(--leading-body) var(--font-body)}
+h1,h2,h3,p,ul,fieldset,dl,dd,pre{margin:0;padding:0;border:0}
+ul{list-style:none}
+h1,h2,h3{font-family:var(--font-display);font-weight:var(--weight-bold);line-height:var(--leading-tight);text-wrap:balance}
+h1{font-size:var(--text-2xl);letter-spacing:-.02em}
+h2{font-size:var(--text-lg)}
+h1:focus,h2:focus{outline:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}
+button:disabled{cursor:not-allowed}
+a{color:var(--color-accent)}
+:focus-visible{outline:3px solid var(--color-focus);outline-offset:3px}
+.num,time{font-variant-numeric:tabular-nums}
+.muted{color:var(--color-ink-muted)}
+.small{font-size:var(--text-sm)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.icon{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.stack{display:grid;gap:var(--space-4)}
+.stack-lg{display:grid;gap:var(--space-5)}
+
+/* Панель: общий контейнер для календаря, таблиц и форм */
+.panel,.days{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-panel);box-shadow:var(--shadow-panel);overflow:clip}
+.panel>:last-child,.days>:last-child{border-bottom:0}
+
+/* ---------- Кнопки ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:var(--size-control);padding:var(--space-2) 20px;border-radius:var(--radius-control);font-weight:var(--weight-medium);text-align:center;text-decoration:none;transition:background var(--time-fast)}
+.btn-main{background:var(--color-accent);color:var(--color-on-accent)}
+.btn-main:hover{background:var(--color-accent-hover)}
+.btn-quiet{background:var(--color-surface);color:var(--color-ink);box-shadow:inset 0 0 0 1px var(--color-control-line)}
+.btn-quiet:hover{background:var(--color-sunken)}
+.btn-danger{background:var(--color-danger);color:var(--color-page)}
+.btn-sm{min-height:var(--size-tap);padding-inline:var(--space-4)}
+.btn-wide{width:100%}
+.link{display:inline-flex;align-items:center;min-height:var(--size-tap);color:var(--color-accent);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;text-align:left}
+.link:hover{text-decoration-thickness:2px}
+
+/* ---------- Панель прототипа (не часть продукта) ---------- */
+.proto{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);padding-inline:var(--space-4);background:var(--color-sunken);border-bottom:1px dashed var(--color-control-line);font-size:var(--text-sm);color:var(--color-ink-muted)}
+.proto div{display:flex;gap:var(--space-4)}
+.proto button{min-height:var(--size-tap);display:inline-flex;align-items:center;gap:var(--space-2);color:var(--color-ink)}
+.proto button:hover{text-decoration:underline;text-underline-offset:4px}
+
+/* ---------- Шапка ---------- */
+.bar{background:var(--color-surface);border-bottom:1px solid var(--color-line)}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:var(--space-5);max-width:var(--size-page);margin-inline:auto;padding:6px var(--space-4) 0}
+.top>*{margin-bottom:6px}
+.top>.nav-admin{margin-bottom:0}
+.brand{display:inline-flex;align-items:center;gap:10px;min-height:var(--size-tap);font:var(--weight-bold) var(--text-lg)/1 var(--font-display);color:var(--color-ink);letter-spacing:-.01em}
+.brand i{width:24px;height:24px;display:grid;place-items:center;border-radius:6px;background:var(--color-accent);color:var(--color-on-accent)}
+.brand .icon{width:16px;height:16px;stroke-width:3}
+.nav{display:flex;flex-wrap:wrap;column-gap:var(--space-5)}
+.nav button{min-height:var(--size-tap);color:var(--color-ink-muted);border-block:2px solid transparent}
+.nav button:hover{color:var(--color-ink)}
+.nav [aria-current]{color:var(--color-ink);border-bottom-color:var(--color-accent)}
+.nav-admin{order:3;width:100%}
+main{max-width:var(--size-page);margin-inline:auto;padding:var(--space-5) var(--space-4) var(--space-8)}
+.narrow{max-width:var(--size-form);margin-inline:auto}
+
+/* ---------- Время: главный элемент ----------
+   Единая сетка с тонкими линиями. Белая ячейка = можно записаться,
+   серая = занято. У групп полоска снизу: сколько мест свободно.
+   --shut: доля занятых мест, 0..1.                                */
+.sheet{background:var(--color-surface);border-block:1px solid var(--color-line);padding:var(--space-4)}
+.windows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0 1px 1px 0}
+.window{--shut:0;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;min-height:var(--size-slot);margin:0 -1px -1px 0;padding:var(--space-2) var(--space-3);border:1px solid var(--color-line);background:var(--color-surface);text-align:left;transition:background-color var(--time-fast)}
+.windows .window:first-child{border-top-left-radius:var(--radius-cell)}
+.windows .window:nth-child(3){border-top-right-radius:var(--radius-cell)}
+.window b{font:var(--weight-bold) 1.0625rem/1.3 var(--font-display);font-variant-numeric:tabular-nums}
+.window span{font-size:.8125rem;line-height:1.3;color:var(--color-ink-muted)}
+.window.is-group:not(.is-taken,.is-on)::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:calc((1 - var(--shut)) * 100%);background:var(--color-accent)}
+.window.is-few span{color:var(--color-warn);font-weight:var(--weight-medium)}
+.window.is-few::after{background:var(--color-warn)!important}
+.window.is-taken{background:var(--color-sunken);color:var(--color-ink-muted)}
+.window.is-taken b{font-weight:var(--weight-normal)}
+button.window:hover:not(:disabled):not([aria-pressed=true]){z-index:1;box-shadow:inset 0 0 0 1px var(--color-accent);border-color:var(--color-accent)}
+button.window:focus-visible{z-index:2;outline-offset:1px}
+.window.is-on{z-index:1;background:var(--color-accent);border-color:var(--color-accent);color:var(--color-on-accent)}
+.window.is-on span{color:inherit;font-weight:var(--weight-normal)}
+.window.is-on+.window.is-on{border-left-color:color-mix(in srgb,var(--color-on-accent) 45%,var(--color-accent))}
+.editor legend{padding:0}
+.window .tick{position:absolute;top:10px;right:8px;width:18px;height:18px;stroke-width:2.5}
+.just .tick{animation:tick var(--time-open) var(--ease-out)}
+@keyframes tick{from{opacity:0;transform:scale(.6)}}
+.window.is-wait{background:var(--color-sunken);animation:wait 900ms ease-in-out infinite alternate;animation-delay:calc(var(--i) * 60ms)}
+@keyframes wait{to{background:var(--color-surface)}}
+
+/* ---------- Дни ---------- */
+.week-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-2)}
+.week-nav button{width:var(--size-tap);height:var(--size-tap);display:grid;place-items:center;border-radius:var(--radius-control)}
+.week-nav button:hover:not(:disabled){background:var(--color-sunken)}
+.week-nav button:disabled{opacity:.35}
+.dow,.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.dow{font-size:var(--text-sm);color:var(--color-ink-muted);text-align:center;margin-bottom:var(--space-1)}
+.week{display:none}
+.week.is-shown{display:grid}
+/* Полоска под числом: длина заливки = доля свободного времени в этот день */
+.day{--shut:0;height:var(--size-day);min-width:var(--size-tap);width:100%;justify-self:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border-radius:var(--radius-cell);font:var(--weight-medium) var(--text-base)/1 var(--font-display);font-variant-numeric:tabular-nums}
+.day b{font-weight:inherit}
+.day::after{content:"";width:20px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--color-accent) calc((1 - var(--shut)) * 100%),var(--color-line) 0)}
+.day:hover{background:var(--color-sunken)}
+.day:focus-visible{outline-offset:0;z-index:1}
+.day.is-full,.day.is-off{color:var(--color-ink-muted);font-weight:var(--weight-normal)}
+.day.is-full::after{background:var(--color-line)}
+.day.is-off::after{background:none}
+.day[aria-pressed=true]{background:var(--color-accent);color:var(--color-on-accent);font-weight:var(--weight-bold)}
+.day[aria-pressed=true]:not(.is-off)::after{background:linear-gradient(90deg,currentColor calc((1 - var(--shut)) * 100%),color-mix(in srgb,currentColor 35%,transparent) 0)}
+.day-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 var(--space-4);margin:20px 0 var(--space-3)}
+.day-head span{color:var(--color-ink-muted);font-size:var(--text-sm)}
+.note{background:var(--color-sunken);color:var(--color-ink);border-radius:var(--radius-control);padding:var(--space-4);display:grid;gap:var(--space-3);justify-items:start}
+.note+.windows{margin-top:var(--space-5)}
+
+/* ---------- Календарь и запись ---------- */
+.cal-head{display:grid;gap:var(--space-1);margin-bottom:var(--space-5)}
+.sheet{margin-inline:calc(var(--space-4) * -1)}
+.booking{display:none}
+.booking.has-slot{display:block;position:fixed;z-index:20;inset:auto 0 0;background:var(--color-surface);box-shadow:var(--shadow-sheet);border-radius:var(--radius-panel) var(--radius-panel) 0 0;padding:var(--space-4) var(--space-4) max(var(--space-4),env(safe-area-inset-bottom));max-height:92dvh;overflow:auto}
+.has-bar{padding-bottom:210px}
+.just-in{animation:rise var(--time-open) var(--ease-out)}
+@keyframes rise{from{transform:translateY(40%)}}
+.shade{position:fixed;inset:0;z-index:19;background:var(--color-backdrop)}
+.when{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-3)}
+.when strong{display:block;font:var(--weight-bold) var(--text-xl)/1.3 var(--font-display);font-variant-numeric:tabular-nums}
+.when p{margin-top:2px}
+.x{width:var(--size-tap);height:var(--size-tap);display:grid;place-items:center;flex:none;margin:-8px -8px 0 0;border-radius:var(--radius-control)}
+.x:hover{background:var(--color-sunken)}
+.booking .stack{margin-top:var(--space-4)}
+
+/* ---------- Формы ---------- */
+.field{display:grid;gap:6px}
+.field label,.legend{font-weight:var(--weight-medium)}
+.input{width:100%;min-width:0;min-height:var(--size-control);padding:0 var(--space-4);border:1px solid var(--color-control-line);border-radius:var(--radius-control);background:var(--color-surface);font-variant-numeric:tabular-nums}
+.input::placeholder{color:var(--color-ink-muted);opacity:1}
+select.input{appearance:none;padding-inline:var(--space-4);background:linear-gradient(45deg,transparent 50%,var(--color-ink-muted) 50%) right 20px center/5px 5px no-repeat,linear-gradient(-45deg,transparent 50%,var(--color-ink-muted) 50%) right 15px center/5px 5px no-repeat,var(--color-surface)}
+.input:focus{outline:3px solid var(--color-focus);outline-offset:1px}
+.input[aria-invalid=true]{border-color:var(--color-danger);border-width:2px}
+.err{display:flex;gap:6px;color:var(--color-danger);font-size:var(--text-sm)}
+.err .icon{width:18px;height:18px;margin-top:1px}
+.two{display:grid;gap:var(--space-4)}
+.hint{font-size:var(--text-sm);padding:var(--space-3) var(--space-4);border-radius:var(--radius-control);background:var(--color-accent-soft);font-variant-numeric:tabular-nums}
+/* Код: четыре ячейки поверх одного настоящего поля */
+.code{position:relative;width:264px;max-width:100%}
+.code input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;z-index:1}
+.panes{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-3)}
+.panes i{height:56px;display:grid;place-items:center;border:1px solid var(--color-control-line);border-radius:var(--radius-control);background:var(--color-surface);font:var(--weight-bold) var(--text-2xl)/1 var(--font-display);font-variant-numeric:tabular-nums;transition:background var(--time-fast)}
+.panes i.lit{border-color:var(--color-accent)}
+.code input:focus~.panes i.next{outline:3px solid var(--color-focus);outline-offset:2px}
+.code.bad .panes i{border-color:var(--color-danger)}
+
+/* ---------- Главная ---------- */
+.home{display:grid;gap:var(--space-6);padding-top:var(--space-4)}
+.home h1{font-size:var(--text-3xl);line-height:1.08;letter-spacing:-.025em}
+.home .lead{font-size:var(--text-lg);max-width:34ch;margin-top:var(--space-4)}
+.home .acts{display:grid;gap:var(--space-3);margin-top:var(--space-5)}
+
+/* ---------- Расписание ---------- */
+.dayrow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 var(--space-2);padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--color-line)}
+.switch{display:inline-flex;align-items:center;gap:10px;min-height:var(--size-tap);cursor:pointer}
+.switch input{appearance:none;width:36px;height:20px;margin:0;flex:none;border-radius:10px;background:radial-gradient(circle at 10px 50%,var(--color-surface) 7px,transparent 7.5px) var(--color-control-line);cursor:pointer}
+.switch input:checked{background:radial-gradient(circle at 26px 50%,var(--color-on-accent) 7px,transparent 7.5px) var(--color-accent)}
+.range{display:flex;align-items:center;gap:6px}
+.range{gap:4px}
+.range .input{appearance:none;min-height:var(--size-tap);width:69px;padding:0 0 0 8px;font-size:.9375rem;background:linear-gradient(45deg,transparent 50%,var(--color-ink-muted) 50%) right 11px top 20px/4px 4px no-repeat,linear-gradient(-45deg,transparent 50%,var(--color-ink-muted) 50%) right 7px top 20px/4px 4px no-repeat,var(--color-surface)}
+.lights{grid-column:1/-1;display:flex;align-items:center;gap:var(--space-3);min-height:20px;font-size:var(--text-sm);color:var(--color-ink-muted)}
+/* Сутки одной шкалой: видно, какая часть дня открыта для записи */
+.lights i{flex:1;height:4px;border-radius:1px;background:linear-gradient(90deg,transparent var(--a),var(--color-accent) var(--a) var(--b),transparent var(--b)),var(--color-sunken)}
+.more{display:inline-flex;align-items:center;justify-content:flex-end;gap:var(--space-1);min-height:var(--size-tap);min-width:112px;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--color-ink)}
+.more:hover{color:var(--color-accent)}
+.more .icon{width:18px;height:18px}
+.more[aria-expanded=true] .chev{rotate:180deg}
+.own{grid-column:1/-1;padding-bottom:var(--space-2);color:var(--color-ink-muted)}
+.editor{grid-column:1/-1;display:grid;gap:var(--space-4);justify-items:start;margin:0 calc(var(--space-3) * -1) calc(var(--space-2) * -1);padding:var(--space-4) var(--space-3);background:var(--color-page);border-top:1px solid var(--color-line)}
+.editor .hours,.editor fieldset{width:100%}
+.hours{--size-slot:56px}
+.window.is-own:not(.is-on) span{color:var(--color-accent);font-weight:var(--weight-medium)}
+.seg{display:grid;grid-template-columns:1fr 1fr;max-width:360px;margin-top:var(--space-2);border:1px solid var(--color-control-line);border-radius:var(--radius-control);background:var(--color-surface);overflow:clip}
+.seg label{position:relative;display:grid;place-items:center;min-height:var(--size-tap);cursor:pointer}
+.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{width:100%;height:100%;display:grid;place-items:center}
+.seg :checked+span{background:var(--color-accent);color:var(--color-on-accent);font-weight:var(--weight-medium)}
+.seg :focus-visible+span{outline:3px solid var(--color-focus);outline-offset:-4px}
+.choice{display:grid;gap:var(--space-2)}
+.choice label{display:grid;grid-template-columns:auto 1fr;gap:0 var(--space-3);align-items:start;padding:var(--space-3) var(--space-4);border:1px solid var(--color-control-line);border-radius:var(--radius-control);background:var(--color-surface);cursor:pointer}
+.choice label:has(:checked){border-color:var(--color-accent);background:var(--color-accent-soft);box-shadow:inset 0 0 0 1px var(--color-accent)}
+.choice label:has(:focus-visible){outline:3px solid var(--color-focus);outline-offset:3px}
+.choice input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--color-accent);outline:none}
+.choice strong{display:block;font-weight:var(--weight-medium)}
+.stepper{display:flex;align-items:center;gap:var(--space-2)}
+.stepper button{width:var(--size-control);height:var(--size-control);display:grid;place-items:center;border-radius:var(--radius-control);box-shadow:inset 0 0 0 1px var(--color-control-line)}
+.stepper button:hover:not(:disabled){background:var(--color-sunken)}
+.stepper button:disabled{opacity:.4}
+.stepper output{min-width:56px;text-align:center;font:var(--weight-bold) var(--text-xl)/1 var(--font-display);font-variant-numeric:tabular-nums}
+.setup{display:grid;gap:var(--space-6);margin-top:var(--space-5)}
+.savebar{position:sticky;bottom:0;z-index:5;margin:0 calc(var(--space-4) * -1);padding:var(--space-3) var(--space-4) max(var(--space-3),env(safe-area-inset-bottom));background:var(--color-page);border-top:1px solid var(--color-line)}
+
+/* ---------- Ссылка ---------- */
+.linkbox{display:grid;gap:var(--space-3)}
+.url{border:1px solid var(--color-line);display:flex;align-items:center;min-height:var(--size-control);padding:var(--space-3) var(--space-4);border-radius:var(--radius-control);background:var(--color-sunken);font-weight:var(--weight-medium);overflow-wrap:anywhere;user-select:all}
+.pair{display:grid;gap:var(--space-3)}
+@media (max-width:639px){.linkbox{grid-template-columns:1fr 1fr}.linkbox .url{grid-column:1/-1}.linkbox .btn{padding-inline:var(--space-2);white-space:nowrap}}
+
+/* ---------- Кабинет ---------- */
+.dayblock{margin-top:var(--space-5)}
+.dayblock h2{margin-bottom:var(--space-2);font-size:var(--text-base)}
+.dayblock h2 span{font-weight:var(--weight-normal);color:var(--color-ink-muted)}
+.rec{border-bottom:1px solid var(--color-line)}
+.rec-line{display:grid;grid-template-columns:56px 1fr auto;align-items:center;gap:var(--space-3);min-height:52px;padding:var(--space-1) var(--space-4)}
+summary:hover{background:var(--color-sunken)}
+summary:focus-visible{outline-offset:-3px}
+.rec-line time,.log time b{font-weight:var(--weight-bold);font-variant-numeric:tabular-nums}
+summary{cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary .chev{transition:rotate var(--time-fast)}
+details[open]>summary .chev{rotate:180deg}
+.fill{display:flex;align-items:center;gap:var(--space-3)}
+.pane{--shut:0;width:72px;height:4px;flex:none;border-radius:2px;background:linear-gradient(90deg,var(--color-accent) calc(var(--shut) * 100%),var(--color-sunken) 0)}
+.people{padding:var(--space-1) var(--space-4) var(--space-2);background:var(--color-page);border-top:1px solid var(--color-line)}
+.people li,.person{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:var(--space-4)}
+.tel{display:inline-flex;align-items:center;min-height:var(--size-tap);font-variant-numeric:tabular-nums;white-space:nowrap}
+.empty{margin-top:var(--space-5);padding:var(--space-5);border:1px dashed var(--color-control-line);border-radius:var(--radius-panel);display:grid;gap:var(--space-3);justify-items:start}
+
+/* ---------- Журнал ---------- */
+.log summary{display:grid;grid-template-columns:1fr auto;gap:2px var(--space-3);align-items:center;padding:10px var(--space-4);min-height:52px}
+.log-head{display:none}
+.log .what{grid-column:1/-1;grid-row:2}
+.status{font-size:var(--text-sm);display:inline-flex;align-items:center;gap:6px;font-weight:var(--weight-medium);white-space:nowrap}
+.status.ok{color:var(--color-accent)}
+.status.bad{color:var(--color-danger)}
+.log pre{font:var(--text-sm)/1.55 var(--font-code);background:var(--color-sunken);padding:var(--space-4);border-radius:var(--radius-control);white-space:pre-wrap;overflow-wrap:anywhere}
+.log .body{display:grid;gap:var(--space-3);padding:var(--space-2) var(--space-4) var(--space-4);justify-items:start}
+.log .body pre{width:100%}
+
+/* ---------- Готово и мои записи ---------- */
+.ticket div{display:grid;grid-template-columns:88px 1fr;gap:var(--space-3);padding:14px var(--space-4);border-bottom:1px solid var(--color-line)}
+.ticket dt{color:var(--color-ink-muted)}
+.ticket dd{font-weight:var(--weight-medium);font-variant-numeric:tabular-nums}
+.ticket small{display:block;font-size:var(--text-sm);font-weight:var(--weight-normal);color:var(--color-ink-muted)}
+.okay{display:flex;align-items:center;gap:var(--space-3)}
+.okay span{width:32px;height:32px;display:grid;place-items:center;flex:none;border-radius:50%;background:var(--color-accent);color:var(--color-on-accent)}
+.mine li{display:grid;grid-template-columns:1fr;gap:var(--space-2);padding:var(--space-4);border-bottom:1px solid var(--color-line)}
+.mine strong{font:var(--weight-bold) var(--text-lg)/1.3 var(--font-display);font-variant-numeric:tabular-nums}
+.fold{border-bottom:1px solid var(--color-line)}
+.fold ul{border-top:1px solid var(--color-line)}
+.fold li:last-child{border-bottom:0}
+.fold summary{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding-inline:var(--space-4);font-weight:var(--weight-medium)}
+
+/* ---------- Диалоги, уведомления ---------- */
+dialog{color:inherit;background:var(--color-surface);border:0;border-radius:var(--radius-panel);padding:var(--space-5);width:min(480px,calc(100vw - 32px));max-height:86dvh;overflow:auto}
+dialog::backdrop{background:var(--color-backdrop)}
+.scr{display:grid;gap:var(--space-5)}
+.scr section{display:grid}
+.scr section button{min-height:var(--size-tap);text-align:left;border-bottom:1px solid var(--color-line)}
+.scr section button:hover{color:var(--color-accent);text-decoration:underline;text-underline-offset:4px}
+#toast{position:fixed;z-index:40;left:50%;top:var(--space-3);translate:-50% 0;width:max-content;max-width:calc(100vw - 32px);padding:var(--space-3) var(--space-4);border-radius:var(--radius-control);background:var(--color-ink);color:var(--color-page)}
+#toast:empty{display:none}
+
+/* ---------- Компьютер ---------- */
+@media (min-width:640px){
+  .two,.pair{grid-template-columns:1fr 1fr}
+  .home .acts{display:flex}
+  .sheet{border:1px solid var(--color-line);border-radius:var(--radius-panel);box-shadow:var(--shadow-panel);margin-inline:0}
+  .narrow{margin-top:var(--space-5);padding:var(--space-6);background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-panel);box-shadow:var(--shadow-panel)}
+  .hours{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .windows.hours .window:nth-child(3){border-top-right-radius:0}
+  .windows.hours .window:nth-child(6){border-top-right-radius:var(--radius-cell)}
+  .dayrow{grid-template-columns:180px auto 1fr}
+  .lights{grid-column:auto;padding:0 0 0 var(--space-4)}
+  .log summary,.log-head{display:grid;grid-template-columns:72px 1fr 180px 20px;gap:var(--space-3)}
+  .log-head{padding:10px var(--space-4);font-size:var(--text-sm);color:var(--color-ink-muted);border-bottom:1px solid var(--color-line);background:var(--color-page)}
+  .people{padding-left:84px}
+  .log .what{grid-column:2;grid-row:1}
+  .mine li{grid-template-columns:1fr auto;align-items:center}
+  .linkbox{grid-template-columns:1fr auto auto}
+  .ready .linkbox{grid-template-columns:1fr 1fr}
+  .ready .url{grid-column:1/-1}
+}
+@media (max-width:639px){.log summary .chev{display:none}}
+@media (min-width:1000px){
+  :root{--size-slot:66px;--size-day:48px}
+  main,.top{padding-inline:var(--space-6)}
+  main{padding-top:var(--space-6)}
+  .top>.nav-admin{order:0;width:auto;margin:0 0 6px auto}
+  .home{grid-template-columns:minmax(0,1fr) 480px;gap:var(--space-8);align-items:center;padding-top:var(--space-8)}
+  .sheet{padding:var(--space-5)}
+  .cal-grid{display:grid;grid-template-columns:minmax(0,1fr) var(--size-aside);background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-panel);box-shadow:var(--shadow-panel);min-height:440px}
+  .cal .sheet{display:grid;grid-template-columns:348px minmax(0,1fr);padding:0;border:0;box-shadow:none;background:none}
+  .cal .sheet>div{padding:var(--space-5)}
+  .cal .sheet>div+div{border-left:1px solid var(--color-line)}
+  .cal .day-head{display:block;margin-top:0;min-height:48px}
+  .cal .day-head span{display:block}
+  .week-nav{min-height:48px;align-items:flex-start;margin-bottom:var(--space-3)}
+  .week-nav button{display:none}
+  .week{display:grid;margin-bottom:4px}
+  .booking,.booking.has-slot{display:block;position:static;box-shadow:none;border-radius:0;padding:var(--space-5);border-left:1px solid var(--color-line);background:none;max-height:none;overflow:visible;animation:none}
+  .has-bar{padding-bottom:var(--space-8)}
+  .shade{display:none}
+  .setup{grid-template-columns:minmax(0,1fr) 380px;gap:var(--space-8);align-items:start}
+  .savebar{position:static;margin:0;padding:0;border:0}
+  .wide{max-width:880px;margin-inline:auto}
+  #toast{top:auto;bottom:var(--space-6)}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+.only-d{display:none}
+@media (min-width:1000px){.only-d{display:inline}.only-m{display:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="screens" aria-labelledby="screens-t"></dialog>
+<dialog id="cancel" aria-labelledby="cancel-t"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+/* ===== Утилиты ===== */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const plural=(n,a,b,c)=>{const d=n%10,h=n%100;return d===1&&h!==11?a:d>1&&d<5&&(h<12||h>14)?b:c};
+const pad=n=>String(n).padStart(2,'0'), hh=h=>pad(h)+':00';
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const D=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const add=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return iso(d)};
+const wd=s=>(D(s).getDay()+6)%7;
+const fmt=(s,o)=>D(s).toLocaleDateString('ru-RU',o);
+const dayMonth=s=>fmt(s,{day:'numeric',month:'long'});
+const longDay=s=>fmt(s,{weekday:'long',day:'numeric',month:'long'});
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const slotTime=h=>`${hh(h)}–${hh(h+1)}`;
+const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>15;h=Math.imul(h,2246822507);return (h^h>>>13)>>>0};
+const isWide=()=>matchMedia('(min-width:1000px)').matches;
+const DAYS=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+const DAYS_GEN=['понедельника','вторника','среды','четверга','пятницы','субботы','воскресенья'];
+const DAYS_IN=['В понедельник','Во вторник','В среду','В четверг','В пятницу','В субботу','В воскресенье'];
+const DOW=['пн','вт','ср','чт','пт','сб','вс'];
+const ZONES=[['Europe/Kaliningrad','Калининград','по Калининграду'],['Europe/Moscow','Москва','по Москве'],['Europe/Samara','Самара','по Самаре'],['Asia/Yekaterinburg','Екатеринбург','по Екатеринбургу'],['Asia/Novosibirsk','Новосибирск','по Новосибирску'],['Asia/Irkutsk','Иркутск','по Иркутску'],['Asia/Vladivostok','Владивосток','по Владивостоку'],['Asia/Tbilisi','Тбилиси','по Тбилиси'],['Europe/Madrid','Мадрид','по Мадриду']];
+const gmt=z=>new Intl.DateTimeFormat('en',{timeZone:z,timeZoneName:'shortOffset'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName').value;
+const zoneText=z=>`Время ${ZONES.find(x=>x[0]===z)[2]} (${gmt(z)})`;
+const nowIn=z=>new Date(new Date().toLocaleString('en-US',{timeZone:z}));
+const P={check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',left:'<path d="M15 5l-7 7 7 7"/>',right:'<path d="M9 5l7 7-7 7"/>',down:'<path d="M6 9l6 6 6-6"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',warn:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/>',wait:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',minus:'<path d="M5 12h14"/>',plus:'<path d="M5 12h14M12 5v14"/>',theme:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'};
+const ic=(n,c='')=>`<svg class="icon ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+
+/* ===== Данные: всё вымышлено ===== */
+const week=(from,to,off=[])=>DAYS.map((_,i)=>({on:!off.includes(i),from,to,ov:{}}));
+const admins={
+  'tihiy-chas':{slug:'tihiy-chas',first:'Ольга',last:'Ветрова',phone:'79000000001',biz:'Студия йоги «Тихий час»',group:true,max:8,tz:'Europe/Moscow',days:week(12,21,[6]),seeded:true},
+  'pavel-korneev':{slug:'pavel-korneev',first:'Павел',last:'Корнеев',phone:'79000000003',biz:'',group:false,max:1,tz:'Europe/Moscow',days:week(10,19,[5,6]),seeded:true}
+};
+const ANNA={first:'Анна',last:'Лаврова',phone:'79000000002'};
+const FIRST=['Марина','Ирина','Светлана','Дарья','Елена','Юлия','Ксения','Наталья','Вера','Полина'];
+const LAST=['Белова','Громова','Зимина','Крылова','Лисина','Орлова','Седова','Тихонова','Фомина','Шилова'];
+const nm=a=>a.biz||`${a.first} ${a.last}`;
+/* Вместимость: своя у конкретного времени (day.ov[час]) или общая. 1 = индивидуально */
+const usual=a=>a.group?a.max:1;
+const capAt=(a,i,h)=>a.days[i].ov[h]??usual(a);
+const cap8=(a,s,h)=>capAt(a,wd(s),h);
+const mixed=a=>{const k=new Set();a.days.forEach((d,i)=>{if(d.on)for(let h=d.from;h<d.to;h++)k.add(capAt(a,i,h)>1)});return k.size>1};
+const fmtName=m=>m>1?`Группа до ${m} человек`:'Индивидуально';
+const about=a=>mixed(a)?'Индивидуальные и групповые занятия, 60 минут':a.group||capAt(a,a.days.findIndex(d=>d.on),a.days.find(d=>d.on).from)>1?'Групповые занятия, 60 минут':'Индивидуальная запись, 60 минут';
+admins['tihiy-chas'].days.forEach(d=>d.ov={12:1,13:1});
+Object.values(admins).forEach(a=>a.demo=JSON.parse(JSON.stringify({days:a.days,group:a.group,max:a.max})));
+const today=a=>iso(nowIn(a.tz));
+const hours=(a,s)=>{const d=a.days[wd(s)];if(!d.on)return[];const n=nowIn(a.tz),r=[];for(let h=d.from;h<d.to;h++)if(s!==iso(n)||h>n.getHours())r.push(h);return r};
+const forced={}; // точечные значения занятости
+const key=(a,s,h)=>`${a.slug}|${s}|${h}`;
+let bookings=[], nextId=1;
+const active=(a,s,h)=>bookings.filter(b=>b.slug===a.slug&&b.day===s&&b.h===h&&b.status==='active');
+const base=(a,s,h)=>{const k=key(a,s,h);if(k in forced)return forced[k];if(!a.seeded)return 0;
+  const m=cap8(a.demo,s,h);if(s===fullDay(a))return m;const r=hash(k)%100;
+  return m>1?(r<18?8:r<34?7-(r%2):r%6):(r<42?1:0)};
+const fullDay=a=>{let n=0;for(let i=2;i<14;i++){const s=add(today(a),i);if(a.days[wd(s)].on&&++n===2)return s}};
+const taken=(a,s,h)=>Math.min(cap8(a,s,h),base(a,s,h)+active(a,s,h).length);
+const left=(a,s,h)=>cap8(a,s,h)-taken(a,s,h);
+const freeDay=(a,s)=>hours(a,s).some(h=>left(a,s,h)>0);
+const firstFree=(a,from)=>{for(let i=0;i<30;i++){const s=add(today(a),i);if((!from||s>from)&&freeDay(a,s))return s}return null};
+const people=(a,s,h)=>{const r=[];for(let i=0;i<base(a,s,h);i++){const q=hash(key(a,s,h)+i);r.push({name:FIRST[q%10]+' '+LAST[(q>>>5)%10],phone:'7900000'+pad(q%90+10)+pad((q>>>9)%90+10)})}
+  return r.concat(active(a,s,h).map(b=>({name:b.first+' '+b.last,phone:b.phone})))};
+const mk=(slug,day,h,u,status='active')=>{const b={id:nextId++,slug,day,h,...u,status};bookings.push(b);return b};
+(function seed(){
+  const y=admins['tihiy-chas'],p=admins['pavel-korneev'];
+  const d1=firstFree(y,today(y)),d2=firstFree(p,add(today(p),1));
+  forced[key(y,d1,18)]=5;mk(y.slug,d1,18,ANNA);
+  forced[key(p,d2,16)]=0;mk(p.slug,d2,16,ANNA);
+  let k=-6;while(!y.days[wd(add(today(y),k))].on)k--;mk(y.slug,add(today(y),k),18,ANNA);
+  k=-9;while(!p.days[wd(add(today(p),k))].on)k--;mk(p.slug,add(today(p),k),12,ANNA);
+  let c=firstFree(p,add(today(p),5));mk(p.slug,c,11,ANNA,'cancelled');
+})();
+
+const hooks=[];
+const payload=(b,ev='booking.created')=>{const a=admins[b.slug];return{event:ev,booking:{id:'bk_'+(1040+b.id),date:b.day,time:hh(b.h),duration_minutes:60,timezone:a.tz,format:cap8(a,b.day,b.h)>1?'group':'individual',max_participants:cap8(a,b.day,b.h)},calendar:{slug:a.slug,name:nm(a)},client:{first_name:b.first,last_name:b.last,phone:'+'+b.phone}}};
+const addHook=(b,status,code,time)=>{hooks.unshift({id:'h'+hooks.length,slug:b.slug,b:{...b},status,code,time});return hooks[0]};
+(function(){const y=admins['tihiy-chas'],d=firstFree(y,today(y));
+  [[13,'ok',200,'09:14'],[15,'ok',200,'09:41'],[19,'bad',503,'10:02'],[18,'ok',200,'10:17'],[20,'wait',null,'10:20']].forEach(([h,s,c,t],i)=>addHook({id:20+i,slug:y.slug,day:d,h,first:FIRST[i],last:LAST[i+2],phone:'790000000'+(21+i)},s,c,t))})();
+
+/* ===== Состояние ===== */
+const S={route:'home',slug:null,user:null,adminSlug:null,step:'form',f:{},err:{},code:'',codeErr:'',
+  day:null,h:null,week:0,bstep:'pick',loading:false,holdLoad:false,loaded:{},race:false,just:false,doneId:null,more:1,setup:null,lastDay:0,openDay:null,picked:[],openHooks:{},openRecs:{}};
+const me=()=>S.adminSlug&&admins[S.adminSlug];
+
+/* ===== Телефон ===== */
+const digits=v=>{let d=v.replace(/\D/g,'');if(d[0]==='8'&&!v.trim().startsWith('+'))d='7'+d.slice(1);if(d[0]==='9'&&!v.trim().startsWith('+'))d='7'+d;return d.slice(0,15)};
+const phoneFmt=v=>{const d=digits(v);if(!d)return v.trim()==='+'?'+':'';if(d[0]!=='7')return'+'+d;const x=d.slice(1,11);let r='+7';if(x)r+=' '+x.slice(0,3);if(x.length>3)r+=' '+x.slice(3,6);if(x.length>6)r+='-'+x.slice(6,8);if(x.length>8)r+='-'+x.slice(8);return r};
+const phoneErr=v=>{const d=digits(v||'');if(!d)return'Укажите номер: на него придёт код';if(d[0]==='7'){const n=11-d.length;if(n>0)return`В номере не хватает ${n} ${plural(n,'цифры','цифр','цифр')}`;}else if(d.length<9)return'Номер слишком короткий. Проверьте код страны';return''};
+
+/* ===== Части ===== */
+const errLine=(id,t)=>t?`<p class="err" id="${id}-err">${ic('warn')}<span>${esc(t)}</span></p>`:'';
+const field=(id,label,o={})=>`<div class="field"><label for="${id}">${label}${o.opt?' <span class="muted">(необязательно)</span>':''}</label>
+<input class="input" id="${id}" data-f="${id}" value="${esc(S.f[id]||'')}" type="${o.type||'text'}" autocomplete="${o.ac||'off'}" ${o.ph?`placeholder="${o.ph}"`:''} ${S.err[id]?`aria-invalid="true" aria-describedby="${id}-err"`:''}>${errLine(id,S.err[id])}</div>`;
+const nameFields=()=>`<div class="two">${field('first','Имя',{ac:'given-name'})}${field('last','Фамилия',{ac:'family-name'})}</div>`;
+const phoneField=()=>field('phone','Телефон',{type:'tel',ac:'tel',ph:'+7 900 000-00-00'});
+const panes=()=>[0,1,2,3].map(i=>`<i class="${S.code[i]?'lit':''} ${i===Math.min(S.code.length,3)?'next':''}">${S.code[i]||''}</i>`).join('');
+const codeBlock=(act)=>`<form class="stack" data-form="${act}" novalidate>
+<p>Код отправлен на <span class="num" style="white-space:nowrap">${esc(phoneFmt(S.f.phone||''))}</span>. <button type="button" class="link" data-a="editPhone">Изменить номер</button></p>
+<div class="field"><label for="code">Код из 4 цифр</label><div class="code ${S.codeErr?'bad':''}"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="4" value="${esc(S.code)}" ${S.codeErr?'aria-invalid="true"':''} aria-describedby="code-hint ${S.codeErr?'code-err':''}"><div class="panes" aria-hidden="true">${panes()}</div></div>${errLine('code',S.codeErr)}</div>
+<p class="hint" id="code-hint">Тестовый код: 0000</p>
+<button class="btn btn-main btn-wide">${act==='bookCode'?'Подтвердить запись':'Подтвердить'}</button></form>`;
+const tick=ic('check','tick');
+
+function win(a,s,h,on,just){
+  const l=left(a,s,h),m=cap8(a,s,h),grp=m>1,one=mixed(a)?'1 на 1':'свободно',mine=S.user&&active(a,s,h).some(b=>b.phone===S.user.phone);
+  const few=grp&&l>0&&l<=2&&l<m;
+  const t=mine?'вы записаны':l<=0?'занято':!grp?one:few?`осталось ${l}`:`${l} ${plural(l,'место','места','мест')}`;
+  const say=mine||l<=0?t:!grp?(mixed(a)?'индивидуально, ':'')+'свободно':`${few?'осталось ':'свободно '}${l} ${plural(l,'место','места','мест')}`;
+  const cls=(grp?'is-group ':'')+(l<=0&&!mine?'is-taken':few?'is-few':'');
+  return `<button class="window ${cls} ${on?'is-on':''} ${just?'just':''}" style="--shut:${grp?(m-l)/m:mine?1:0}" data-a="slot" data-day="${s}" data-h="${h}" data-k="s${h}" aria-pressed="${!!on}" aria-label="${hh(h)}, ${say}" ${l<=0||mine?'disabled':''}>${on?tick:''}<b>${hh(h)}</b><span class="t">${on?'выбрано':t}</span></button>`}
+
+function dayCell(a,s,on){
+  const H=hours(a,s),off=!H.length,f=!off&&freeDay(a,s),sh=off?0:H.reduce((q,h)=>q+taken(a,s,h),0)/H.reduce((q,h)=>q+cap8(a,s,h),0);
+  return `<button class="day ${off?'is-off':f?'':'is-full'}" style="--shut:${sh.toFixed(2)}" data-a="day" data-day="${s}" data-k="d${s}" aria-pressed="${on}" aria-label="${longDay(s)}, ${off?'записи нет':f?'есть свободное время':'всё занято'}"><b>${+s.slice(8)}</b></button>`}
+
+/* ===== Экраны ===== */
+const V={};
+V.home=()=>{const a=admins['tihiy-chas'],t0=today(a),s=firstFree(a,t0),ds=[0,1,2,3,4,5,6].map(i=>add(t0,i));
+  return `<main class="home"><div><h1 tabindex="-1">Клиенты сами выбирают свободное время</h1>
+<p class="lead">Настройте расписание за пару минут и отправьте ссылку. Клиенты запишутся с телефона, без пароля и приложения.</p>
+<div class="acts"><button class="btn btn-main" data-go="reg">Создать расписание</button>${me()?'<button class="btn btn-quiet" data-go="admin">Открыть кабинет</button>':S.user?'<button class="btn btn-quiet" data-go="my">Мои записи</button>':'<button class="btn btn-quiet" data-go="login">Войти</button>'}</div></div>
+<section class="sheet" aria-label="Пример календаря"><h2>${esc(nm(a))}</h2><p class="muted small" style="margin-bottom:var(--space-4)">Пример: так календарь видит клиент</p>
+<div class="dow" aria-hidden="true">${ds.map(d=>`<span>${DOW[wd(d)]}</span>`).join('')}</div><div class="week is-shown" data-arrows="7">${ds.map(d=>dayCell(a,d,d===s)).join('')}</div>
+<div class="day-head"><h3 style="font-size:var(--text-base)">${cap(longDay(s))}</h3><span>${zoneText(a.tz)}</span></div>
+<div class="windows" data-arrows="3">${hours(a,s).slice(0,9).map(h=>win(a,s,h)).join('')}</div></section></main>`};
+
+V.reg=()=>`<main><div class="narrow stack-lg">${S.step==='form'?`<div class="stack"><h1 tabindex="-1">Расскажите о себе</h1><p class="muted">Имя или название увидят клиенты в календаре.</p></div>
+<form class="stack" data-form="reg" novalidate>${nameFields()}${phoneField()}${field('biz','Название бизнеса',{opt:1,ac:'organization'})}<button class="btn btn-main btn-wide">Получить код</button></form>`
+:`<h1 tabindex="-1">Подтвердите номер</h1>${codeBlock('regCode')}`}</div></main>`;
+V.login=()=>`<main><div class="narrow stack-lg">${S.step==='form'?`<div class="stack"><h1 tabindex="-1">Вход по номеру телефона</h1><p class="muted">Для тех, кто ведёт расписание, и для тех, кто записывается.</p></div>
+<form class="stack" data-form="login" novalidate>${phoneField()}<button class="btn btn-main btn-wide">Получить код</button></form><p>Ещё нет расписания? <button class="link" data-go="reg">Создать</button></p>`
+:`<h1 tabindex="-1">Подтвердите номер</h1>${codeBlock('loginCode')}`}</div></main>`;
+
+const spans=l=>{const o=[];for(const h of l){const z=o.at(-1);z&&z[1]===h?z[1]++:o.push([h,h+1])}return o.map(([f,t])=>`${hh(f)}–${hh(t)}`).join(', ')};
+/* Время дня, у которого формат отличается от общего */
+const special=(c,d)=>{const g={};for(let h=d.from;h<d.to;h++){const v=d.ov[h];if(v&&v!==usual(c))(g[v]??=[]).push(h)}return Object.entries(g).map(([v,l])=>`${+v>1?`Группа до ${v}`:'Индивидуально'}: ${spans(l)}`)};
+function dayEditor(c,d,i){const v=h=>d.ov[h]??usual(c),P=S.picked,m=P.length?v(P[0]):0,same=P.every(h=>v(h)===m),grp=same&&m>1;
+  const H=[];for(let h=d.from;h<d.to;h++)H.push(h);
+  return `<div class="editor" id="ed${i}"><p class="small muted">${P.length?'Можно выбрать сразу несколько.':'Выберите время, для которого нужен другой формат.'}</p>
+<div class="windows hours" data-arrows="1">${H.map(h=>{const on=P.includes(h);return `<button type="button" class="window ${on?'is-on':''} ${v(h)!==usual(c)?'is-own':''}" data-a="pickHour" data-h="${h}" data-k="p${h}" aria-pressed="${on}" aria-label="${hh(h)}, ${v(h)>1?`группа до ${v(h)}`:'индивидуально'}">${on?tick:''}<b>${hh(h)}</b><span>${v(h)>1?`до ${v(h)}`:'1 на 1'}</span></button>`}).join('')}</div>
+${P.length?`<fieldset><legend class="legend num">Формат для ${spans(P)}</legend><div class="seg"><label><input type="radio" name="sf" data-k="sf1" value="1" ${same&&m===1?'checked':''}><span>Индивидуальный</span></label><label><input type="radio" name="sf" data-k="sf2" value="2" ${grp?'checked':''}><span>Групповой</span></label></div></fieldset>
+${grp?stepper('Максимум участников',m,'slotDec','slotInc'):!same?'<p class="small muted">У выбранного времени разные настройки. Новый формат применится ко всему.</p>':''}
+${P.some(h=>v(h)!==usual(c))?`<button type="button" class="link" data-a="slotReset" data-k="reset">Вернуть обычный формат</button>`:''}`:''}</div>`}
+const stepper=(t,n,dec,inc)=>`<div class="field"><span class="legend" id="l-${dec}">${t}</span><div class="stepper" role="group" aria-labelledby="l-${dec}"><button type="button" data-a="${dec}" data-k="${dec}" aria-label="Меньше" ${n<=2?'disabled':''}>${ic('minus')}</button><output aria-live="polite">${n}</output><button type="button" data-a="${inc}" data-k="${inc}" aria-label="Больше" ${n>=50?'disabled':''}>${ic('plus')}</button></div></div>`;
+V.setup=()=>{const c=S.setup,a=me(),first=!a.ready&&!a.seeded,ld=S.lastDay;
+  const opt=(from,to,v)=>{let r='';for(let i=from;i<=to;i++)r+=`<option value="${i}" ${i===v?'selected':''}>${hh(i)}</option>`;return r};
+  return `<main><h1 tabindex="-1">${first?'Когда к вам можно записаться?':'Расписание'}</h1>
+<p class="muted" style="margin-top:var(--space-2);max-width:68ch">Каждая запись длится 60 минут. Откройте день, если для части времени нужен другой формат.${first?'':' Если измените часы, уже созданные записи останутся.'}</p>
+<form data-form="setup" class="setup" novalidate><section aria-label="Рабочие дни"><div class="days">${c.days.map((d,i)=>`<div class="dayrow"><label class="switch"><input type="checkbox" role="switch" data-k="on${i}" data-day-on="${i}" ${d.on?'checked':''}>${DAYS[i]}</label>
+${d.on?`<div class="range"><select class="input" data-k="fr${i}" data-from="${i}" aria-label="${DAYS[i]}, начало">${opt(0,23,d.from)}</select><span aria-hidden="true">–</span><select class="input" data-k="to${i}" data-to="${i}" aria-label="${DAYS[i]}, конец">${opt(d.from+1,24,d.to)}</select></div>
+<div class="lights"><i aria-hidden="true" style="--a:${d.from/.24}%;--b:${d.to/.24}%"></i><button type="button" class="more" data-a="openDay" data-i="${i}" data-k="od${i}" aria-expanded="${S.openDay===i}" aria-label="${DAYS[i]}: ${d.to-d.from} ${plural(d.to-d.from,'запись','записи','записей')}, настроить формат по времени">${d.to-d.from} ${plural(d.to-d.from,'запись','записи','записей')}${ic('down','chev')}</button></div>${special(c,d).length?`<p class="own small num">${special(c,d).join('. ')}</p>`:''}${S.openDay===i?dayEditor(c,d,i):''}`:'<span class="muted" style="min-height:44px;display:flex;align-items:center">Выходной</span>'}</div>`).join('')}</div>
+${S.err.days?`<div style="margin-top:var(--space-3)">${errLine('days',S.err.days)}</div>`:''}
+<div style="margin-top:var(--space-4)"><button type="button" class="btn btn-quiet btn-sm" data-a="applyAll" data-k="all">Применить ко всем дням</button><p class="small muted num" style="margin-top:var(--space-2)">Возьмём часы${special(c,c.days[ld]).length?' и форматы':''} ${DAYS_GEN[ld]}: ${hh(c.days[ld].from)}–${hh(c.days[ld].to)}</p></div></section>
+<div class="stack-lg"><fieldset><legend class="legend" style="margin-bottom:var(--space-2);padding:0">Обычный формат</legend><div class="choice">
+<label><input type="radio" name="fmt" data-k="ind" value="0" ${c.group?'':'checked'}><span><strong>Индивидуальный</strong><span class="muted">Один клиент на каждое время</span></span></label>
+<label><input type="radio" name="fmt" data-k="grp" value="1" ${c.group?'checked':''}><span><strong>Групповой</strong><span class="muted">Несколько клиентов на одно время</span></span></label></div></fieldset>
+${c.group?stepper('Максимум участников',c.max,'dec','inc'):''}
+<div class="field"><label for="tz">Часовой пояс</label><select class="input" id="tz">${ZONES.map(z=>`<option value="${z[0]}" ${z[0]===c.tz?'selected':''}>${z[1]} (${gmt(z[0])})</option>`).join('')}</select></div>
+<div class="savebar"><button class="btn btn-main btn-wide">${first?'Сохранить и получить ссылку':'Сохранить расписание'}</button></div></div></form></main>`};
+
+const url=a=>`https://zapishis.example/c/${a.slug}`;
+V.ready=()=>{const a=me();return `<main><div class="narrow stack-lg ready"><div class="stack"><h1 tabindex="-1">Ссылка готова</h1><p>Отправьте её клиентам. Они увидят свободное время и запишутся сами.</p></div>
+<div class="linkbox"><p class="url">${esc(url(a))}</p><button class="btn btn-main" data-a="copy">Скопировать</button><button class="btn btn-quiet" data-a="openCal">Открыть календарь</button></div>
+<p><button class="link" data-go="admin">Перейти к записям</button></p></div></main>`};
+
+V.admin=()=>{const a=me(),out=[];let shown=0;
+  for(let i=0;i<30&&shown<S.more+1;i++){const s=add(today(a),i),hs=hours(a,s).filter(h=>taken(a,s,h)>0);if(!hs.length)continue;shown++;
+    const label=i===0?'Сегодня':i===1?'Завтра':cap(fmt(s,{weekday:'long'}));
+    out.push(`<section class="dayblock"><h2>${label} <span>${dayMonth(s)}</span></h2><div class="panel">${hs.map(h=>{const p=people(a,s,h),k=s+h,m=cap8(a,s,h);
+      if(m===1&&p.length===1)return `<div class="rec rec-line" style="grid-template-columns:56px 1fr"><time>${hh(h)}</time><div class="person"><span>${esc(p[0].name)}</span><a class="tel" href="tel:+${p[0].phone}">${phoneFmt(p[0].phone)}</a></div></div>`;
+      return `<details class="rec" data-rec="${k}" ${S.openRecs[k]?'open':''}><summary class="rec-line"><time>${hh(h)}</time><span class="fill num"><i class="pane" style="--shut:${p.length/m}"></i>${p.length} из ${m}</span>${ic('down','chev')}<span class="sr">Показать участников</span></summary><ul class="people">${p.map(x=>`<li><span>${esc(x.name)}</span><a class="tel" href="tel:+${x.phone}">${phoneFmt(x.phone)}</a></li>`).join('')}</ul></details>`}).join('')}</div></section>`)}
+  return `<main class="wide"><div class="stack"><h1 tabindex="-1">${esc(nm(a))}</h1><div class="linkbox"><p class="url">${esc(url(a))}</p><button class="btn btn-main" data-a="copy">Скопировать</button><button class="btn btn-quiet" data-a="openCal">Открыть календарь</button></div></div>
+${out.length?out.join('')+(S.more<6&&a.seeded?`<p style="margin-top:var(--space-4)"><button class="btn btn-quiet" data-a="more" data-k="more">Показать следующие дни</button></p>`:''):`<div class="empty"><h2>Записей пока нет</h2><p class="muted">Скопируйте ссылку и отправьте её клиентам. Новые записи появятся здесь.</p></div>`}</main>`};
+
+const ST={ok:['ok','check','Доставлено'],wait:['','wait','Ожидает'],bad:['bad','warn','Ошибка']};
+V.webhook=()=>{const a=me(),l=hooks.filter(h=>h.slug===a.slug);return `<main class="wide"><h1 tabindex="-1">Журнал webhook</h1><p class="muted" style="margin:var(--space-2) 0 var(--space-5)">О каждой новой записи сервис сообщает на https://crm.example/hooks</p>
+${l.length?`<div class="days"><div class="log-head" aria-hidden="true"><span>Время</span><span>Запись</span><span>Статус</span></div>${l.map(h=>{const[c,i,t]=ST[h.status];return `<details class="rec log" data-hook="${h.id}" ${S.openHooks[h.id]?'open':''}><summary><time><b>${h.time}</b></time><span class="what">${esc(h.b.first+' '+h.b.last)}, <span class="num">${dayMonth(h.b.day)} в ${hh(h.b.h)}</span></span><span class="status num ${c}">${ic(i)}${t}${h.code?`, код ${h.code}`:''}</span>${ic('down','chev')}</summary>
+<div class="body">${h.status==='bad'?'<p>Внешняя система не ответила. Запись клиента сохранена, можно отправить данные ещё раз.</p>':h.status==='wait'?'<p>Ответа ещё нет.</p>':''}${h.status!=='ok'?`<button class="btn btn-main btn-sm" data-a="resend" data-id="${h.id}" data-k="r${h.id}" ${h.busy?'disabled':''}>${h.busy?'Отправляем':'Отправить повторно'}</button>`:''}<pre tabindex="0" aria-label="Данные запроса, JSON">${esc(JSON.stringify(payload(h.b),null,2))}</pre>${h.status==='ok'?`<button class="btn btn-quiet btn-sm" data-a="resend" data-id="${h.id}" data-k="r${h.id}">Отправить повторно</button>`:''}</div></details>`}).join('')}</div>`:`<div class="empty"><h2>Отправок пока нет</h2><p class="muted">Первая появится, когда клиент запишется по вашей ссылке.</p><button class="btn btn-quiet" data-a="copy">Скопировать ссылку</button></div>`}</main>`};
+
+V.cal=()=>{const a=admins[S.slug];
+  if(!a)return `<main><div class="narrow"><div class="stack"><h1 tabindex="-1">Календарь недоступен</h1><p>Ссылка устарела или скопирована не полностью. Попросите того, к кому записываетесь, прислать её ещё раз.</p></div></div></main>`;
+  const t0=today(a),end=add(t0,29),mon=weekStart(a),weeks=[];for(let s=mon;s<=end;s=add(s,7))weeks.push(s);
+  const hs=hours(a,S.day),nf=firstFree(a,S.day)||firstFree(a),free=freeDay(a,S.day),wk=weeks[S.week],we=add(wk,6);
+  const span=wk.slice(0,7)===we.slice(0,7)?cap(fmt(wk,{month:'long'})):cap(fmt(wk,{month:'long'}))+' – '+fmt(we,{month:'long'});
+  const dayBtn=s=>s<t0||s>end?'<span></span>':dayCell(a,s,s===S.day);
+  let slots;
+  if(S.loading)slots=`<p class="sr" role="status">Загружаем свободное время</p><div class="windows" aria-hidden="true">${Array.from({length:9},(_,i)=>`<div class="window is-wait" style="--i:${i}"></div>`).join('')}</div>`;
+  else if(!free)slots=`<div class="note"><p><strong>${!a.days[wd(S.day)].on?DAYS_IN[wd(S.day)]+' записи нет.':hs.length?`На ${dayMonth(S.day)} всё занято.`:'На сегодня запись закончилась.'}</strong>${nf?` Ближайшее свободное время: ${dayMonth(nf)}.`:' Загляните позже: свободное время появится, если кто-то отменит запись.'}</p>${nf?`<button class="btn btn-main btn-sm" data-a="day" data-day="${nf}" data-jump="1">Показать ${dayMonth(nf)}</button>`:''}</div>${hs.length?`<div class="windows">${hs.map(h=>win(a,S.day,h)).join('')}</div>`:''}`;
+  else slots=`<div class="windows" data-arrows="3">${hs.map(h=>win(a,S.day,h,h===S.h,S.just&&h===S.h)).join('')}</div>`;
+  return `<main class="cal ${S.h!==null?'has-bar':''}"><div data-behind><div class="cal-head"><h1 tabindex="-1">${esc(nm(a))}</h1><p class="muted">${about(a)}</p></div></div>
+<div class="cal-grid"><section class="sheet" data-behind><div><div class="week-nav"><button data-a="wk" data-d="-1" data-k="wp" aria-label="Предыдущая неделя" ${S.week?'':'disabled'}>${ic('left')}</button><h2><span class="only-m">${span}</span><span class="only-d">${dayMonth(t0)} – ${dayMonth(end)}</span></h2><button data-a="wk" data-d="1" data-k="wn" aria-label="Следующая неделя" ${S.week<weeks.length-1?'':'disabled'}>${ic('right')}</button></div>
+<div class="dow" aria-hidden="true">${[0,1,2,3,4,5,6].map(i=>`<span>${DOW[wd(add(mon,i))]}</span>`).join('')}</div><div data-arrows="7">${weeks.map((w,i)=>`<div class="week ${i===S.week?'is-shown':''}">${[0,1,2,3,4,5,6].map(j=>dayBtn(add(w,j))).join('')}</div>`).join('')}</div></div>
+<div id="slots"><div class="day-head"><h2 tabindex="-1">${cap(longDay(S.day))}</h2><span>${zoneText(a.tz)}</span></div>${slots}</div></section>${booking(a)}</div>${S.h!==null&&S.bstep!=='pick'?'<div class="shade" data-a="closeSheet"></div>':''}</main>`};
+
+function booking(a){
+  if(S.h===null&&S.bstep!=='race')return `<aside class="booking" aria-label="Запись"><h2>Ваша запись</h2><p class="muted" style="margin-top:var(--space-2)">Выберите время, и здесь появятся детали.</p></aside>`;
+  const st=S.bstep,u=S.user;
+  const head=`<div class="when"><div><strong>${dayMonth(S.day)}, ${hh(S.h)}</strong><p class="muted small">${cap(fmt(S.day,{weekday:'long'}))}, ${slotTime(S.h)}. ${zoneText(a.tz)}</p><p class="small">${fmtName(cap8(a,S.day,S.h))}</p></div><button class="x" data-a="closeSheet" data-k="x" aria-label="${st==='pick'||isWide()?'Снять выбор':'Вернуться к выбору времени'}">${ic('x')}</button></div>`;
+  let body;
+  if(st==='race')body=`<div class="stack" role="alert"><p><strong>Это место только что заняли, выберите другое время.</strong></p><p>Имя и телефон мы запомнили, вводить их снова не придётся.</p><button class="btn btn-main btn-wide" data-a="again" data-k="again">Выбрать другое время</button></div>`;
+  else if(u)body=`<div class="stack"><p>${esc(u.first+' '+u.last)}, <span class="num" style="white-space:nowrap">${phoneFmt(u.phone)}</span></p><button class="btn btn-main btn-wide" data-a="oneTap" data-k="book">Записаться</button></div>`;
+  else if(st==='pick')body=`<div class="stack"><button class="btn btn-main btn-wide" data-a="toForm" data-k="book">Записаться</button></div>`;
+  else if(st==='form')body=`<form class="stack" data-form="book" novalidate>${field('first','Имя',{ac:'given-name'})}${field('last','Фамилия',{ac:'family-name'})}${phoneField()}<button class="btn btn-main btn-wide">Получить код</button></form>`;
+  else body=codeBlock('bookCode');
+  return `<aside class="booking has-slot ${S.just?'just-in':''}" aria-label="Запись на ${dayMonth(S.day)}, ${hh(S.h)}">${head}${body}</aside>`}
+
+V.done=()=>{const b=bookings.find(x=>x.id===S.doneId),a=admins[b.slug];return `<main><div class="narrow stack-lg"><div class="okay"><span>${ic('check')}</span><h1 tabindex="-1">Вы записаны</h1></div>
+<dl class="panel ticket"><div><dt>Дата</dt><dd>${cap(longDay(b.day))}</dd></div><div><dt>Время</dt><dd>${slotTime(b.h)}<small>${zoneText(a.tz)}</small></dd></div><div><dt>Формат</dt><dd>${fmtName(cap8(a,b.day,b.h))}</dd></div><div><dt>У кого</dt><dd>${esc(nm(a))}</dd></div></dl>
+<button class="btn btn-main btn-wide" data-go="my">Мои записи</button><p class="muted">Если планы изменятся, отмените запись там же.</p></div></main>`};
+
+V.my=()=>{const l=bookings.filter(b=>b.phone===S.user.phone).sort((x,y)=>(x.day+pad(x.h)).localeCompare(y.day+pad(y.h)));
+  const past=b=>{const n=nowIn(admins[b.slug].tz),t=iso(n);return b.day<t||(b.day===t&&b.h<=n.getHours())};
+  const up=l.filter(b=>b.status==='active'&&!past(b)),old=l.filter(b=>b.status==='active'&&past(b)).reverse(),no=l.filter(b=>b.status==='cancelled').reverse();
+  const row=(b,act)=>`<li><div><strong>${dayMonth(b.day)}, ${hh(b.h)}</strong><p>${esc(nm(admins[b.slug]))}</p><p class="muted small">${cap(fmt(b.day,{weekday:'long'}))}. ${zoneText(admins[b.slug].tz)}</p></div>${act}</li>`;
+  const again=b=>`<div><button class="link" data-a="rebook" data-slug="${b.slug}">Записаться снова</button></div>`;
+  const fold=(t,x,k)=>x.length?`<details class="fold" data-fold="${k}" ${S.openRecs[k]?'open':''}><summary><span>${t} <span class="muted num">${x.length}</span></span>${ic('down','chev')}</summary><ul class="mine">${x.map(b=>row(b,again(b))).join('')}</ul></details>`:'';
+  return `<main class="wide"><h1 tabindex="-1">Мои записи</h1>${up.length?`<ul class="mine panel" style="margin-top:var(--space-4)">${up.map(b=>row(b,`<div><button class="btn btn-quiet btn-sm" data-a="askCancel" data-id="${b.id}" data-k="c${b.id}">Отменить запись</button></div>`)).join('')}</ul>`:`<div class="empty"><h2>${l.length?'Предстоящих записей нет':'Записей пока нет'}</h2><p class="muted">Откройте ссылку, которую вам прислали, и выберите время. Запись появится здесь.</p></div>`}
+${old.length+no.length?`<div class="panel" style="margin-top:var(--space-5)">${fold('Прошедшие',old,'old')}${fold('Отменённые',no,'no')}</div>`:''}</main>`};
+
+/* ===== Шапка и отрисовка ===== */
+function header(){const r=S.route,a=me(),n=(k,t)=>`<button data-go="${k}" ${r===k?'aria-current="page"':''}>${t}</button>`;
+  let nav='',adm='';
+  if(['cal','done','my'].includes(r))nav=(S.user?n('my','Мои записи')+(r==='my'?'<button data-a="logout">Выйти</button>':''):n('login','Войти'));
+  else if(a&&['admin','setup','webhook','ready'].includes(r)){nav='<button data-a="logout">Выйти</button>';if(a.ready||a.seeded)adm=`<nav class="nav nav-admin" aria-label="Кабинет">${n('admin','Записи')}${n('setup','Расписание')}${n('webhook','Журнал')}</nav>`}
+  return `<header class="bar" data-behind><div class="top"><button class="brand" data-go="home" aria-label="Запишись, на главную"><i>${ic('check')}</i>Запишись</button>${adm}<div class="nav">${nav}</div></div></header>`}
+const TITLES={home:'Запишись',reg:'Регистрация',login:'Вход',setup:'Расписание',ready:'Ссылка готова',admin:'Записи клиентов',webhook:'Журнал webhook',cal:'Выбор времени',done:'Вы записаны',my:'Мои записи'};
+let was='';
+function render(focus){
+  const onH=document.activeElement?.matches('main h1'),k=document.activeElement?.dataset?.k,id=document.activeElement?.id,y=scrollY,scr=S.route+S.step+S.slug,moved=scr!==was;was=scr;
+  $('#app').innerHTML=`<div class="proto" data-behind><span>Прототип</span><div><button data-a="theme">${ic('theme')}Тема</button><button data-a="screens">Экраны и состояния</button></div></div>`+header()+V[S.route]();
+  document.title=TITLES[S.route]+(S.route==='home'?'':' | Запишись');
+  const sheet=S.route==='cal'&&S.h!==null&&S.bstep!=='pick'&&!isWide();
+  $$('[data-behind]').forEach(e=>e.inert=sheet);document.body.style.overflow=sheet?'hidden':'';
+  scrollTo(0,moved?0:y);
+  let el=focus&&$(focus);if(!el&&(moved||onH))el=$('main h1');if(!el&&k)el=$(`[data-k="${k}"]`);if(!el&&id)el=document.getElementById(id);
+  el?.focus({preventScroll:!focus});S.just=false}
+function go(r,slug){$('#toast').textContent='';Object.assign(S,{route:r,step:'form',err:{},code:'',codeErr:''});
+  if(r==='cal'){S.slug=slug;S.h=null;S.bstep='pick';S.week=0;const a=admins[slug];if(a){pickDay(firstFree(a)||today(a))}}
+  if(r==='setup'){const a=me();S.openDay=null;S.picked=[];S.setup=JSON.parse(JSON.stringify({days:a.days,group:a.group,max:a.group?a.max:8,tz:a.tz}));S.lastDay=Math.max(0,a.days.findIndex(d=>d.on))}
+  if(r==='reg'||r==='login')S.f={};
+  setHash();render()}
+const setHash=()=>{try{const h='#/'+(S.route==='cal'?'c/'+S.slug:S.route);if(location.hash!==h)history.pushState(null,'',h)}catch(e){}};
+function fromHash(){const p=location.hash.replace(/^#\/?/,'').split('/');let r=p[0]||'home';if(r==='c')return go('cal',p[1]);
+  if(['admin','setup','ready','webhook'].includes(r)&&!me())r='login';if(r==='my'&&!S.user)r='login';if(r==='done'&&!S.doneId)r='home';go(V[r]?r:'home')}
+/* На телефоне неделя начинается с сегодняшнего дня, на компьютере с понедельника */
+const weekStart=a=>isWide()?add(today(a),-wd(today(a))):today(a);
+const syncWeek=()=>{S.week=Math.floor(Math.round((D(S.day)-D(weekStart(admins[S.slug])))/864e5)/7)};
+function pickDay(s){S.day=s;S.h=null;S.bstep='pick';syncWeek();
+  const k=S.slug+s;S.loading=S.holdLoad||!S.loaded[k];if(S.loading&&!S.holdLoad)setTimeout(()=>{S.loaded[k]=1;if(S.route==='cal'&&S.slug+S.day===k&&S.loading){S.loading=false;render()}},450)}
+let tt;const toast=t=>{$('#toast').textContent=t;clearTimeout(tt);tt=setTimeout(()=>$('#toast').textContent='',3500)};
+const clock=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+function checkForm(names){S.err={};for(const n of names){const v=(S.f[n]||'').trim();const e=n==='phone'?phoneErr(v):v?'':n==='first'?'Укажите имя':'Укажите фамилию';if(e)S.err[n]=e}
+  const f=Object.keys(S.err)[0];if(f){render('#'+f);return false}S.step='code';S.code='';S.codeErr='';return true}
+function checkCode(){if(S.code==='0000')return true;S.codeErr=S.code.length<4?'Введите все 4 цифры':'Код не подошёл. Проверьте цифры и введите ещё раз';S.code='';render('#code');return false}
+const person=()=>({first:S.f.first.trim(),last:S.f.last.trim(),phone:digits(S.f.phone)});
+function translit(s){const m={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
+  let r=[...s.toLowerCase()].map(c=>m[c]??c).join('').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,32).replace(/-$/,'')||'kalendar',b=r,i=2;while(admins[r])r=b+'-'+i++;return r}
+function book(){const a=admins[S.slug];
+  if(S.race||left(a,S.day,S.h)<=0){S.race=false;forced[key(a,S.day,S.h)]=cap8(a,S.day,S.h);S.bstep='race';return render('[data-k=again]')}
+  if(active(a,S.day,S.h).some(b=>b.phone===S.user.phone)){S.h=null;S.bstep='pick';render('#slots h2');return toast('Вы уже записаны на это время')}
+  const b=mk(S.slug,S.day,S.h,S.user);S.doneId=b.id;const h=addHook(b,'wait',null,clock());setTimeout(()=>{h.status='ok';h.code=200;if(S.route==='webhook')render()},1500);go('done')}
+
+const FORMS={
+  reg(){if(!checkForm(['first','last','phone']))return;if(Object.values(admins).some(a=>a.phone===digits(S.f.phone))){S.step='form';S.err.phone='На этот номер уже есть расписание. Войдите по нему';return render('#phone')}render('#code')},
+  regCode(){if(!checkCode())return;const u=person(),a={slug:translit((S.f.biz||'').trim()||u.first+' '+u.last),...u,biz:(S.f.biz||'').trim(),group:false,max:1,tz:'Europe/Moscow',days:week(10,19,[5,6])};admins[a.slug]=a;S.adminSlug=a.slug;S.user=u;go('setup')},
+  login(){if(checkForm(['phone']))render('#code')},
+  loginCode(){if(!checkCode())return;const p=digits(S.f.phone),a=Object.values(admins).find(x=>x.phone===p),b=bookings.find(x=>x.phone===p);S.adminSlug=a?a.slug:null;S.user=a?{first:a.first,last:a.last,phone:p}:b?{first:b.first,last:b.last,phone:p}:{first:'',last:'',phone:p};go(a?(a.ready||a.seeded?'admin':'setup'):'my')},
+  setup(){const c=S.setup,a=me();if(!c.days.some(d=>d.on)){S.err={days:'Включите хотя бы один рабочий день'};return render('[data-k=on0]')}
+    const first=!a.ready&&!a.seeded;Object.assign(a,{days:c.days,group:c.group,max:c.group?c.max:1,tz:c.tz,ready:true});if(first)go('ready');else{go('admin');toast('Расписание сохранено')}},
+  book(){if(checkForm(['first','last','phone'])){S.bstep='code';render('#code')}},
+  bookCode(){if(!checkCode())return;const u=person();S.user=u;S.step='form';book()}
+};
+const ACT={
+  theme(){const r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=d?'light':'dark'},
+  screens(){$('#screens').showModal()},
+  editPhone(){S.step='form';S.codeErr='';if(S.route==='cal')S.bstep='form';render('#phone')},
+  copy(){const a=me(),ok=()=>toast('Ссылка скопирована');const fb=()=>{const t=document.createElement('textarea');t.value=url(a);document.body.append(t);t.select();let r=false;try{r=document.execCommand('copy')}catch(e){}t.remove();r?ok():toast('Не получилось скопировать. Выделите ссылку вручную')};navigator.clipboard?.writeText?navigator.clipboard.writeText(url(a)).then(ok,fb):fb()},
+  openCal(){go('cal',S.adminSlug)}, rebook(e){go('cal',e.dataset.slug)},
+  more(){S.more+=3;render()}, logout(){S.user=null;S.adminSlug=null;S.f={};go('home')},
+  applyAll(){const s=S.setup.days[S.lastDay];S.setup.days=S.setup.days.map(()=>({on:true,from:s.from,to:s.to,ov:{...s.ov}}));S.err={};render();toast('Применено ко всем дням')},
+  openDay(e){const i=+e.dataset.i;S.openDay=S.openDay===i?null:i;S.picked=[];S.lastDay=i;render()},
+  pickHour(e){const h=+e.dataset.h;S.picked=S.picked.includes(h)?S.picked.filter(x=>x!==h):[...S.picked,h].sort((a,b)=>a-b);render()},
+  slotInc(){setSlots(slotMax()+1)}, slotDec(){setSlots(slotMax()-1)}, slotReset(){S.picked.forEach(h=>delete S.setup.days[S.openDay].ov[h]);render(`[data-k=p${S.picked[0]}]`)},
+  inc(){S.setup.max++;render()}, dec(){S.setup.max--;render()},
+  wk(e){S.week+=+e.dataset.d;render()},
+  day(e){if(S.route==='home')go('cal','tihiy-chas');pickDay(e.dataset.day);render(e.dataset.jump?'#slots h2':null)},
+  slot(e){const h=+e.dataset.h;if(S.route==='home'){const d=e.dataset.day;go('cal','tihiy-chas');S.loaded['tihiy-chas'+d]=1;pickDay(d)}
+    const same=S.h===h;S.h=same?null:h;S.just=!same;S.err={};S.step='form';S.bstep=!same&&isWide()&&!known()?'form':'pick';render(`[data-k=s${h}]`);
+    const bar=$('.booking.has-slot'),w=$('.window.is-on');if(bar&&w&&!isWide()){const o=w.getBoundingClientRect().bottom+20-(innerHeight-bar.offsetHeight);if(o>0)scrollBy({top:o,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}},
+  toForm(){S.bstep='form';S.f.first??='';render('#first')},
+  closeSheet(){if(S.bstep==='race')return ACT.again();const h=S.h;if(S.bstep==='pick'||isWide())S.h=null;S.bstep='pick';S.err={};S.step='form';render(`[data-k=s${h}]`)},
+  again(){S.h=null;S.bstep='pick';S.step='form';render('#slots h2');$('#slots').scrollIntoView({block:'nearest'})},
+  oneTap(){book()},
+  resend(e){const h=hooks.find(x=>x.id===e.dataset.id);h.status='wait';h.code=null;h.busy=true;render();setTimeout(()=>{Object.assign(h,{status:'ok',code:200,busy:false,time:clock()});if(S.route==='webhook')render();toast('Доставлено')},1100)},
+  askCancel(e){const b=bookings.find(x=>x.id==e.dataset.id);$('#cancel').innerHTML=`<div class="stack-lg"><div class="stack"><h2 id="cancel-t" style="font-size:var(--text-xl)">Отменить запись?</h2><p><strong class="num">${dayMonth(b.day)}, ${hh(b.h)}</strong><br>${esc(nm(admins[b.slug]))}</p><p class="muted">Место сразу смогут занять другие.</p></div><div class="pair"><button class="btn btn-quiet" data-a="keep" autofocus>Оставить</button><button class="btn btn-danger" data-a="doCancel" data-id="${b.id}">Отменить запись</button></div></div>`;$('#cancel').showModal()},
+  keep(){$('#cancel').close()},
+  doCancel(e){bookings.find(x=>x.id==e.dataset.id).status='cancelled';$('#cancel').close();render('main h1');toast('Запись отменена')},
+  closeScreens(){$('#screens').close()},
+  demo(e){$('#screens').close();DEMO[e.dataset.d]()}
+};
+const slotMax=()=>S.setup.days[S.openDay].ov[S.picked[0]]??usual(S.setup);
+const setSlots=v=>{const d=S.setup.days[S.openDay];S.lastDay=S.openDay;S.picked.forEach(h=>{if(v===usual(S.setup))delete d.ov[h];else d.ov[h]=v});render()};
+const known=()=>S.user&&S.user.first;
+const asOlga=()=>{S.adminSlug='tihiy-chas';S.user={first:'Ольга',last:'Ветрова',phone:'79000000001'}},asAnna=()=>{S.user={...ANNA};S.adminSlug=null},guest=()=>{S.user=null;S.adminSlug=null;S.f={}};
+const fresh=()=>{let a=admins['irina-solovyova'];if(!a){a=admins['irina-solovyova']={slug:'irina-solovyova',first:'Ирина',last:'Соловьёва',phone:'79000000004',biz:'',group:false,max:1,tz:'Europe/Moscow',days:week(10,19,[5,6])}}S.adminSlug=a.slug;S.user={first:a.first,last:a.last,phone:a.phone};return a};
+const instant=(slug,day)=>{S.loaded[slug+day]=1;go('cal',slug);pickDay(day);S.loading=false};
+const pickFirst=(slug)=>{const a=admins[slug],d=firstFree(a,today(a));instant(slug,d);S.h=hours(a,d).filter(h=>left(a,d,h)>0&&!(S.user&&active(a,d,h).some(b=>b.phone===S.user.phone)))[1]??hours(a,d).find(h=>left(a,d,h)>0)};
+const DEMO={
+  home(){go('home')},reg(){guest();go('reg')},login(){guest();go('login')},
+  setup(){const a=fresh();a.ready=false;go('setup')},slots(){asOlga();go('setup');S.openDay=1;S.lastDay=1;S.picked=[12,13];render()},ready(){fresh().ready=true;go('ready')},admin(){asOlga();go('admin')},webhook(){asOlga();go('webhook')},
+  cal(){guest();go('cal','tihiy-chas')},tutor(){guest();go('cal','pavel-korneev')},
+  form(){guest();pickFirst('tihiy-chas');S.bstep='form';render('#first')},one(){asAnna();pickFirst('tihiy-chas');render('[data-k=book]')},
+  done(){asAnna();S.doneId=bookings.find(b=>b.phone===ANNA.phone&&b.status==='active').id;go('done')},my(){asAnna();go('my')},
+  load(){guest();S.holdLoad=true;go('cal','tihiy-chas');S.holdLoad=false},
+  full(){guest();instant('tihiy-chas',fullDay(admins['tihiy-chas']));render()},
+  race(){asAnna();pickFirst('tihiy-chas');S.race=true;render('[data-k=book]');toast('Нажмите «Записаться»: место окажется занято')},
+  empty(){S.adminSlug=null;S.user={first:'Мария',last:'Котова',phone:'79000000009'};go('my')},emptyAdmin(){fresh().ready=true;go('admin')},
+  badphone(){guest();go('login');S.f.phone='+7 900 000-0';S.err={phone:phoneErr(S.f.phone)};render('#phone')},
+  badcode(){guest();go('login');S.f.phone='+7 900 000-00-02';S.step='code';S.codeErr='Код не подошёл. Проверьте цифры и введите ещё раз';render('#code')},
+  badlink(){guest();go('cal','net-takogo')}
+};
+const LIST=[['Администратор',[['home','Главная'],['reg','Регистрация'],['login','Вход'],['setup','Настройка расписания'],['slots','Настройка: формат для части времени'],['ready','Ссылка готова'],['admin','Кабинет администратора'],['webhook','Журнал webhook']]],
+['Клиент',[['cal','Календарь студии йоги'],['tutor','Календарь репетитора'],['form','Запись: новый клиент'],['one','Запись: клиент уже вошёл'],['done','Запись подтверждена'],['my','Мои записи']]],
+['Состояния',[['load','Загрузка слотов'],['full','День без свободного времени'],['race','Место только что заняли'],['empty','Нет записей у клиента'],['emptyAdmin','Нет записей у администратора'],['badphone','Ошибка в телефоне'],['badcode','Неверный код'],['badlink','Недоступная ссылка']]]];
+$('#screens').innerHTML=`<div class="scr"><div class="when"><div><h2 id="screens-t" style="font-size:var(--text-xl)">Экраны и состояния</h2><p class="muted small" style="margin-top:var(--space-2)">Для входа: Ольга, администратор, +7 900 000-00-01. Анна, клиент, +7 900 000-00-02. Код 0000.</p></div><button class="x" data-a="closeScreens" aria-label="Закрыть">${ic('x')}</button></div>${LIST.map(([t,l])=>`<section><h3 style="font-size:var(--text-base);margin-bottom:var(--space-1)">${t}</h3>${l.map(([k,n])=>`<button data-a="demo" data-d="${k}">${n}</button>`).join('')}</section>`).join('')}</div>`;
+
+/* ===== События ===== */
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='home'&&S.route==='home')return;return go(g.dataset.go)}const b=e.target.closest('[data-a]');if(b&&!b.disabled)ACT[b.dataset.a](b)});
+document.addEventListener('submit',e=>{e.preventDefault();FORMS[e.target.dataset.form]()});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='code'){t.value=S.code=t.value.replace(/\D/g,'').slice(0,4);$('.panes').innerHTML=panes();if(S.code.length===4)FORMS[t.form.dataset.form]();return}
+  if(t.dataset.f){if(t.id==='phone'&&t.selectionStart===t.value.length&&e.inputType!=='deleteContentBackward')t.value=phoneFmt(t.value);S.f[t.id]=t.value;if(S.err[t.id]){delete S.err[t.id];t.removeAttribute('aria-invalid');$('#'+t.id+'-err')?.remove()}}});
+document.addEventListener('change',e=>{const t=e.target,c=S.setup,d=t.dataset;if(!c||S.route!=='setup')return;
+  if('dayOn'in d){c.days[d.dayOn].on=t.checked;if(t.checked)S.lastDay=+d.dayOn;else if(S.lastDay==d.dayOn)S.lastDay=Math.max(0,c.days.findIndex(x=>x.on));S.err={}}
+  else if('from'in d){const x=c.days[d.from];x.from=+t.value;if(x.to<=x.from)x.to=x.from+1;S.lastDay=+d.from}
+  else if('to'in d){c.days[d.to].to=+t.value;S.lastDay=+d.to}
+  else if(t.name==='sf')return setSlots(t.value==='1'?1:S.setup.max);
+  else if(t.name==='fmt')c.group=t.value==='1';else if(t.id==='tz')c.tz=t.value;else return;
+  if(S.openDay!==null){const o=c.days[S.openDay];if(!o.on){S.openDay=null;S.picked=[]}else S.picked=S.picked.filter(h=>h>=o.from&&h<o.to)}render()});
+document.addEventListener('toggle',e=>{const d=e.target.dataset;if(d?.hook)S.openHooks[d.hook]=e.target.open;if(d?.rec||d?.fold)S.openRecs[d.rec||d.fold]=e.target.open},true);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&S.route==='cal'&&S.h!==null&&!$('dialog[open]'))return ACT.closeSheet();
+  const n={ArrowLeft:-1,ArrowRight:1,ArrowUp:'-',ArrowDown:'+'}[e.key],box=n&&e.target.closest?.('[data-arrows]');if(!box)return;
+  const all=$$('button',box).filter(b=>!b.disabled&&b.offsetParent),i=all.indexOf(e.target);let to;
+  if(typeof n==='number')to=all[i+n];else{const r=e.target.getBoundingClientRect(),dir=n==='+'?1:-1;to=all.filter(b=>{const q=b.getBoundingClientRect();return Math.abs(q.left-r.left)<8&&(q.top-r.top)*dir>8}).sort((p,q)=>(p.getBoundingClientRect().top-q.getBoundingClientRect().top)*dir)[0]}
+  if(to){e.preventDefault();to.focus()}});
+addEventListener('popstate',fromHash);
+matchMedia('(min-width:1000px)').addEventListener('change',()=>{if(S.route==='cal'&&admins[S.slug])syncWeek();render()});
+fromHash();
+</script>
+</body>
+</html>

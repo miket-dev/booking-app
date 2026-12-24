@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum BookingFormat {
+  INDIVIDUAL
+  GROUP
+}
+
+enum BookingStatus {
+  ACTIVE
+  CANCELLED
+}
+
+enum DeliveryStatus {
+  PENDING
+  DELIVERED
+  FAILED
+}
+
+// One person can be both an administrator and a client.
+model User {
+  id        String   @id @default(cuid())
+  // E.164, for example +79000000001.
+  phone     String   @unique
+  firstName String
+  lastName  String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  calendar Calendar?
+  bookings Booking[]
+}
+
+model Calendar {
+  id            String        @id @default(cuid())
+  ownerId       String        @unique
+  businessName  String?
+  // Empty until the schedule is saved for the first time.
+  slug          String?       @unique
+  // IANA name, for example Europe/Moscow.
+  timezone      String
+  format        BookingFormat @default(INDIVIDUAL)
+  capacity      Int           @default(1)
+  // Without a URL, events go to the built-in test receiver.
+  webhookUrl    String?
+  webhookSecret String
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+
+  owner       User         @relation(fields: [ownerId], references: [id])
+  workingDays WorkingDay[]
+  bookings    Booking[]
+}
+
+model WorkingDay {
+  calendarId  String
+  // ISO weekday: 1 is Monday, 7 is Sunday.
+  weekday     Int
+  // Minutes from midnight in the calendar timezone; 1440 is the end of the day.
+  startMinute Int
+  endMinute   Int
+
+  calendar Calendar @relation(fields: [calendarId], references: [id], onDelete: Cascade)
+
+  @@id([calendarId, weekday])
+}
+
+model Booking {
+  id          String        @id @default(cuid())
+  calendarId  String
+  clientId    String
+  startsAt    DateTime      @db.Timestamptz(3)
+  // Name as entered for this booking; it never changes the client's profile.
+  firstName   String
+  lastName    String
+  status      BookingStatus @default(ACTIVE)
+  cancelledAt DateTime?     @db.Timestamptz(3)
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+
+  calendar Calendar         @relation(fields: [calendarId], references: [id])
+  client   User             @relation(fields: [clientId], references: [id])
+  delivery WebhookDelivery?
+
+  @@index([calendarId, startsAt, status])
+  @@index([clientId, startsAt])
+}
+
+model WebhookDelivery {
+  id           String         @id @default(cuid())
+  bookingId    String         @unique
+  payload      Json
+  // Address used by the last attempt; empty before the first one.
+  url          String?
+  status       DeliveryStatus @default(PENDING)
+  attempts     Int            @default(0)
+  responseCode Int?
+  lastError    String?
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @db.Timestamptz(3)
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+}
