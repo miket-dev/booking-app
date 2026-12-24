@@ -7,11 +7,6 @@ datasource db {
   provider = "postgresql"
 }
 
-enum BookingFormat {
-  INDIVIDUAL
-  GROUP
-}
-
 enum BookingStatus {
   ACTIVE
   CANCELLED
@@ -37,23 +32,24 @@ model User {
 }
 
 model Calendar {
-  id            String        @id @default(cuid())
-  ownerId       String        @unique
+  id            String   @id @default(cuid())
+  ownerId       String   @unique
   businessName  String?
   // Empty until the schedule is saved for the first time.
-  slug          String?       @unique
+  slug          String?  @unique
   // IANA name, for example Europe/Moscow.
   timezone      String
-  format        BookingFormat @default(INDIVIDUAL)
-  capacity      Int           @default(1)
+  // Default for slots without their own SlotCapacity; 1 means an individual session.
+  capacity      Int      @default(1)
   // Without a URL, events go to the built-in test receiver.
   webhookUrl    String?
   webhookSecret String
-  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
 
-  owner       User         @relation(fields: [ownerId], references: [id])
-  workingDays WorkingDay[]
-  bookings    Booking[]
+  owner          User           @relation(fields: [ownerId], references: [id])
+  workingDays    WorkingDay[]
+  slotCapacities SlotCapacity[]
+  bookings       Booking[]
 }
 
 model WorkingDay {
@@ -67,6 +63,18 @@ model WorkingDay {
   calendar Calendar @relation(fields: [calendarId], references: [id], onDelete: Cascade)
 
   @@id([calendarId, weekday])
+}
+
+// Slots with their own capacity instead of the calendar default; repeats every week.
+model SlotCapacity {
+  calendarId  String
+  weekday     Int
+  startMinute Int
+  capacity    Int
+
+  calendar Calendar @relation(fields: [calendarId], references: [id], onDelete: Cascade)
+
+  @@id([calendarId, weekday, startMinute])
 }
 
 model Booking {
