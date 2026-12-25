@@ -7,3 +7,10 @@ export function getTestDatabaseUrl() {
   }
   return url;
 }
+
+/** A database of its own, so that e2e and integration tests can run at the same time. */
+export function getE2eDatabaseUrl() {
+  const url = new URL(getTestDatabaseUrl());
+  url.pathname = url.pathname.replace(/_test$/, "_e2e_test");
+  return url.href;
+}

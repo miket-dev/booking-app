@@ -1,8 +1,5 @@
 # Стандарты разработки
 
-Структура и часть команд ниже описывают целевое состояние проекта: они появляются по мере выполнения
-задач. `package.json` содержит только то, что уже используется.
-
 ## Стек и версии
 
 | Пакет | Версия | Примечание |
@@ -35,7 +32,7 @@ npm run db:migrate         # prisma migrate dev && prisma generate
 npm run lint               # предупреждения считаются ошибкой
 npm run typecheck
 npm test                   # Vitest, нужна локальная база
-npm run test:e2e           # Playwright
+npm run test:e2e           # сборка и Playwright, браузер задаёт E2E_BROWSER_CHANNEL
 npm run build
 ```
 
