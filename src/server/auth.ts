@@ -16,11 +16,16 @@ export function findUserByPhone(phone: string) {
   });
 }
 
-/** Call only after verifyCode. A known person keeps the saved name. */
-export async function findOrCreateClient(person: Person): Promise<string> {
-  // skipDuplicates makes simultaneous requests for one phone safe.
-  await db.user.createMany({ data: person, skipDuplicates: true });
-  return (await db.user.findUniqueOrThrow({ where: { phone: person.phone }, select: { id: true } })).id;
+/** Call only after verifyCode. The name typed last becomes the name in the profile. */
+export async function saveClient({ phone, firstName, lastName }: Person): Promise<string> {
+  const name = { firstName, lastName };
+  const user = await db.user.upsert({
+    where: { phone },
+    create: { phone, ...name },
+    update: name,
+    select: { id: true },
+  });
+  return user.id;
 }
 
 /** Call only after verifyCode. An existing administrator is returned unchanged. */

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import type { CodeFormState } from "@/lib/code-form-state";
 import { bookingSchema, slotSchema } from "@/lib/validation";
-import { findOrCreateClient } from "@/server/auth";
+import { saveClient } from "@/server/auth";
 import { createBooking, type BookingResult } from "@/server/booking";
 import { confirmPhone } from "@/server/code-form";
 import { getPublicCalendar } from "@/server/public-calendar";
@@ -40,7 +40,7 @@ export async function bookAsGuest(previous: CodeFormState, formData: FormData): 
   if ("state" in confirmed) return confirmed.state;
 
   const { slug, startsAt, ...person } = confirmed.data;
-  const id = await findOrCreateClient(person);
+  const id = await saveClient(person);
   // Signed in even if the place is gone: the next try needs no form and no code.
   await createSession(id);
   const code = await placeBooking(slug, startsAt, { ...person, id });

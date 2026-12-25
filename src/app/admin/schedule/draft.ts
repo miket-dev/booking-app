@@ -19,7 +19,7 @@ export type Draft = {
   // Kept while the usual format is individual, so switching back restores it.
   groupSize: number;
   timezone: string;
-  // The day changed last: the source for "apply to all days".
+  // The day whose hours or formats changed last: the source for "apply to working days".
   lastDay: number;
 };
 
@@ -82,7 +82,8 @@ export function changeDay(draft: Draft, index: number, change: Partial<DayDraft>
     // A later start pushes the end, so the interval is never empty.
     return { ...next, to: Math.max(next.to, next.from + 1) };
   });
-  return { ...draft, days, lastDay: index };
+  // A day that was only switched on has nothing worth copying yet.
+  return { ...draft, days, lastDay: change.on === undefined ? index : draft.lastDay };
 }
 
 /** Sets places for the hours; the usual number removes their own setting. */
@@ -102,9 +103,10 @@ export function getSourceDay(draft: Draft): number {
   return working === -1 ? draft.lastDay : working;
 }
 
-export function applyToAllDays(draft: Draft): Draft {
+/** Days off stay off, so nobody opens a weekend by accident. */
+export function applyToWorkingDays(draft: Draft): Draft {
   const source = draft.days[getSourceDay(draft)];
-  return { ...draft, days: draft.days.map(() => ({ ...source, on: true })) };
+  return { ...draft, days: draft.days.map((day) => (day.on ? { ...source } : day)) };
 }
 
 /** Joins neighbouring hours: "12:00–14:00, 16:00–17:00". */

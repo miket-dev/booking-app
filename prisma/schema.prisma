@@ -87,7 +87,7 @@ model Booking {
   calendarId  String
   clientId    String
   startsAt    DateTime      @db.Timestamptz(3)
-  // Name as entered for this booking; it never changes the client's profile.
+  // Name as entered for this booking; later changes of the profile do not affect it.
   firstName   String
   lastName    String
   status      BookingStatus @default(ACTIVE)

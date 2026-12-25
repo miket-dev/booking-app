@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import {
-  applyToAllDays,
+  applyToWorkingDays,
   capacityAt,
   changeDay,
   describeOwnHours,
@@ -61,16 +61,25 @@ test("a later start pushes the end", () => {
   expect(toSchedule(draft).slotCapacities).toEqual([]);
 });
 
-test("applying to all days copies hours and formats, days off included", () => {
-  const draft = applyToAllDays({ ...toDraft(saved), lastDay: TUESDAY });
+test("applying to working days copies hours and formats, days off stay as they are", () => {
+  const before = { ...toDraft(saved), lastDay: TUESDAY };
+  const draft = applyToWorkingDays(before);
   const { workingDays, slotCapacities } = toSchedule(draft);
-  expect(workingDays).toHaveLength(7);
-  expect(workingDays.every((day) => day.startMinute === 720 && day.endMinute === 1260)).toBe(true);
-  expect(slotCapacities).toHaveLength(21);
+  expect(workingDays).toEqual(
+    [2, 7].map((weekday) => ({ weekday, startMinute: 720, endMinute: 1260 })),
+  );
+  expect(slotCapacities).toHaveLength(6);
+  expect(draft.days[0]).toEqual(before.days[0]);
 });
 
 test("a day that was turned off is not the source", () => {
   const draft = changeDay(toDraft(saved), TUESDAY, { on: false });
   expect(getSourceDay(draft)).toBe(6);
-  expect(getSourceDay(changeDay(draft, 6, { on: false }))).toBe(6);
+});
+
+test("switching a day on does not make it the source", () => {
+  const edited = changeDay(toDraft(empty), 0, { from: 12, to: 21, own: { 12: 5 } });
+  const draft = applyToWorkingDays(changeDay(edited, 5, { on: true }));
+  expect(draft.days[0]).toMatchObject({ from: 12, to: 21, own: { 12: 5 } });
+  expect(draft.days[5]).toEqual(draft.days[0]);
 });

@@ -14,7 +14,7 @@ import { save } from "./actions";
 import { AffectedDialog } from "./affected-dialog";
 import { DayRow } from "./day-row";
 import {
-  applyToAllDays,
+  applyToWorkingDays,
   formatHours,
   getSourceDay,
   hoursOf,
@@ -47,6 +47,7 @@ export function ScheduleForm({ schedule, isNew, timezones }: ScheduleFormProps) 
   const [confirming, setConfirming] = useState(false);
   const [pending, startTransition] = useTransition();
   const source = getSourceDay(draft);
+  const canApply = draft.days.filter((day) => day.on).length > 1;
 
   const change = (next: Draft) => {
     setDraft(next);
@@ -115,15 +116,18 @@ export function ScheduleForm({ schedule, isNew, timezones }: ScheduleFormProps) 
           <Button
             variant="quiet"
             small
+            disabled={!canApply}
             onClick={() => {
-              change(applyToAllDays(draft));
-              showToast("Применено ко всем дням");
+              change(applyToWorkingDays(draft));
+              showToast("Применено к рабочим дням");
             }}
           >
-            Применить ко всем дням
+            Применить к рабочим дням
           </Button>
           <p className="text-sm text-ink-muted tabular-nums">
-            Возьмём часы и форматы {DAYS_GENITIVE[source]}: {formatHours(hoursOf(draft.days[source]))}
+            {canApply
+              ? `Возьмём часы и форматы ${DAYS_GENITIVE[source]}: ${formatHours(hoursOf(draft.days[source]))}`
+              : "Включите хотя бы два дня, чтобы скопировать часы и форматы из одного в другой"}
           </p>
         </div>
       </section>

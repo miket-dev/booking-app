@@ -79,15 +79,40 @@ test("a new client books only with the right code", async () => {
 test("when the place is gone the client is signed in anyway", async () => {
   const { id, slug } = await createCalendar(createSchedule({ capacity: 1 }));
   await addBookings(id, slot.startsAt);
-  const phone = uniquePhone();
+  const { phone } = await createClient();
   const state = await bookAsGuest(START, createForm({ ...fieldsOf(slug!, phone), code: "0000" }));
   expect(state).toMatchObject({ step: "stopped", reason: "full" });
+
+  // The number is confirmed, so the name counts too.
+  const { firstName } = await db.user.findUniqueOrThrow({ where: { phone } });
+  expect(firstName).toBe("Мария");
 
   // The next try needs neither the form nor the code.
   const other = futureSlot(13).startsAt.toISOString();
   await expect(bookAsUser(slug, other)).rejects.toMatchObject(redirectsTo("/done?id="));
   expect(await bookAsUser(slug, other)).toEqual({ code: "duplicate" });
   expect((await find(id)).filter((booking) => booking.client.phone === phone)).toHaveLength(1);
+});
+
+test("the name typed last goes to the profile, earlier bookings keep theirs", async () => {
+  const { id, slug } = await createCalendar(createSchedule());
+  const { id: other, slug: otherSlug } = await createCalendar(createSchedule());
+  const phone = uniquePhone();
+  const first = createForm({ ...fieldsOf(slug!, phone), code: "0000" });
+  await expect(bookAsGuest(START, first)).rejects.toMatchObject(redirectsTo("/done?id="));
+
+  const renamed = { ...fieldsOf(otherSlug!, phone), firstName: "Маша", lastName: "Белова" };
+  await bookAsGuest(START, createForm({ ...renamed, code: "1234" }));
+  const profile = () =>
+    db.user.findUniqueOrThrow({ where: { phone }, select: { firstName: true, lastName: true } });
+  expect(await profile()).toEqual({ firstName: "Мария", lastName: "Котова" });
+
+  const second = bookAsGuest(START, createForm({ ...renamed, code: "0000" }));
+  await expect(second).rejects.toMatchObject(redirectsTo("/done?id="));
+  expect(await profile()).toEqual({ firstName: "Маша", lastName: "Белова" });
+  const [[before], [after]] = await Promise.all([find(id), find(other)]);
+  expect([before.firstName, after.firstName]).toEqual(["Мария", "Маша"]);
+  expect(after.clientId).toBe(before.clientId);
 });
 
 test("a busy calendar keeps the guest on the code step", async () => {

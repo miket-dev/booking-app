@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, test, vi } from "vitest";
 import { db } from "@/lib/db";
-import { findOrCreateClient } from "@/server/auth";
+import { saveClient } from "@/server/auth";
 import { cancelByClient, cancelByOwner, createBooking } from "@/server/booking";
 import { saveSchedule } from "@/server/schedule";
 import {
@@ -190,12 +190,11 @@ describe("cancelling", () => {
   });
 });
 
-test("simultaneous requests create one client, and a known one keeps the name", async () => {
+test("simultaneous requests create one client, and a known one takes the new name", async () => {
   const phone = uniquePhone();
-  const ids = await Promise.all(
-    Array.from({ length: 5 }, () => findOrCreateClient({ ...names, phone })),
-  );
+  const save = (firstName: string) => saveClient({ firstName, lastName: names.lastName, phone });
+  const ids = await Promise.all(["А", "Б", "В", "Г", "Д"].map(save));
   expect(new Set(ids).size).toBe(1);
-  expect(await findOrCreateClient({ firstName: "Другое", lastName: "Имя", phone })).toBe(ids[0]);
-  expect(await db.user.findUnique({ where: { phone } })).toMatchObject(names);
+  expect(await save("Другое")).toBe(ids[0]);
+  expect(await db.user.findUnique({ where: { phone } })).toMatchObject({ firstName: "Другое" });
 });
