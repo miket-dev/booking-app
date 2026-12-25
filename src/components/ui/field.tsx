@@ -1,5 +1,6 @@
 import { useId, type ComponentProps } from "react";
 import { cx } from "@/lib/cx";
+import { ErrorText } from "./error-text";
 import { Icon } from "./icon";
 
 const controlClass =
@@ -23,10 +24,7 @@ function Wrapper({
       </label>
       {children}
       {error && (
-        <p id={`${id}-error`} className="flex gap-1.5 text-sm text-danger">
-          <Icon name="warning" className="mt-px size-4.5 stroke-2" />
-          {error}
-        </p>
+        <ErrorText id={`${id}-error`}>{error}</ErrorText>
       )}
     </div>
   );

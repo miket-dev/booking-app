@@ -10,6 +10,10 @@ export default defineConfig({
   test: {
     include: ["tests/{unit,integration}/**/*.test.ts"],
     globalSetup: "./tests/global-setup.ts",
-    env: { DATABASE_URL: getTestDatabaseUrl() },
+    env: {
+      DATABASE_URL: getTestDatabaseUrl(),
+      SESSION_SECRET: "test-session-secret-with-32-characters",
+      OTP_TEST_CODE: "0000",
+    },
   },
 });

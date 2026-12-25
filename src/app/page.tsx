@@ -2,10 +2,12 @@ import { connection } from "next/server";
 import { ExampleCalendar } from "@/components/example-calendar";
 import { ButtonLink } from "@/components/ui/button";
 import { localDate } from "@/lib/slots";
+import { getCurrentUser } from "@/server/session";
 
 export default async function HomePage() {
   // The example starts from today, so the page must not be frozen at build time.
   await connection();
+  const user = await getCurrentUser();
   const today = localDate(new Date(), "Europe/Moscow");
 
   return (
@@ -19,10 +21,16 @@ export default async function HomePage() {
           пароля и приложения.
         </p>
         <div className="mt-6 grid gap-3 sm:flex">
-          <ButtonLink href="/register">Создать расписание</ButtonLink>
-          <ButtonLink href="/login" variant="quiet">
-            Войти
-          </ButtonLink>
+          {user?.calendar ? (
+            <ButtonLink href="/admin">Открыть кабинет</ButtonLink>
+          ) : (
+            <>
+              <ButtonLink href="/register">Создать расписание</ButtonLink>
+              <ButtonLink href={user ? "/me" : "/login"} variant="quiet">
+                {user ? "Мои записи" : "Войти"}
+              </ButtonLink>
+            </>
+          )}
         </div>
       </div>
       <ExampleCalendar today={today} />

@@ -1,7 +1,12 @@
 import Link from "next/link";
+import { getCurrentUser } from "@/server/session";
+import { SiteNav } from "./site-nav";
 import { Icon } from "./ui/icon";
 
-export function SiteHeader({ children }: { children?: React.ReactNode }) {
+export async function SiteHeader() {
+  const user = await getCurrentUser();
+  const role = user ? (user.calendar ? "admin" : "client") : "guest";
+
   return (
     <header className="border-b border-line bg-surface">
       <div className="mx-auto flex max-w-page flex-wrap items-center justify-between gap-x-6 px-4 py-1.5 lg:px-8">
@@ -15,7 +20,7 @@ export function SiteHeader({ children }: { children?: React.ReactNode }) {
           </span>
           Запишись
         </Link>
-        {children}
+        <SiteNav role={role} />
       </div>
     </header>
   );

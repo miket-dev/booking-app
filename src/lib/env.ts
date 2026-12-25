@@ -2,6 +2,8 @@ import { z } from "zod";
 
 const schema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+  SESSION_SECRET: z.string().min(32),
+  OTP_TEST_CODE: z.string().regex(/^\d{4}$/),
 });
 
 let cached: z.infer<typeof schema> | undefined;

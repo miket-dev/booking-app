@@ -65,7 +65,7 @@ describe.each([
 
   test("an error is announced together with the hint", () => {
     const html = render({ error: "Код не подошёл", "aria-describedby": "hint" });
-    const errorId = /<p id="([^"]+)"/.exec(html)?.[1];
+    const errorId = /<p [^>]*\bid="([^"]+)"/.exec(html)?.[1];
     expect(errorId).toBeTruthy();
     expect(html).toContain(`aria-describedby="hint ${errorId}"`);
     expect(html).toContain('aria-invalid="true"');
