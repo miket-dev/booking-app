@@ -5,7 +5,7 @@ import { useEffect, useId, useRef } from "react";
 type DialogProps = {
   // Keep the dialog mounted and toggle this, otherwise focus is lost on closing.
   open: boolean;
-  // Called after any closing, so it must only reset state.
+  // Can be called twice for one closing, so it must only reset state.
   onClose: () => void;
   title: string;
   children: React.ReactNode;
@@ -31,6 +31,11 @@ export function Dialog({ open, onClose, title, children }: DialogProps) {
       ref={ref}
       aria-labelledby={titleId}
       onClose={handleClose}
+      // State closes the dialog: otherwise a quick reopen could find it still open.
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
       className="m-auto max-h-[86dvh] w-[min(30rem,calc(100vw-2rem))] rounded-panel bg-surface p-6 text-ink backdrop:bg-backdrop"
     >
       <h2 id={titleId} className="mb-4 text-xl">

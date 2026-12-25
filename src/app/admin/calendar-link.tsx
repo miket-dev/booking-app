@@ -10,10 +10,10 @@ export function CalendarLink({ url, stacked }: CalendarLinkProps) {
   const copy = useCopy();
 
   return (
-    <div className={cx("grid grid-cols-[minmax(0,1fr)_auto] gap-3 max-sm:[&>*]:px-3 [&>a]:whitespace-nowrap", !stacked && "sm:grid-cols-[1fr_auto_auto]")}>
+    <div className={cx("grid gap-3 min-[23rem]:grid-cols-[1fr_auto] max-sm:[&>*]:px-3 [&>a]:whitespace-nowrap", !stacked && "sm:grid-cols-[1fr_auto_auto]")}>
       <p
         className={cx(
-          "col-span-2 flex min-h-12 items-center rounded-control border border-line bg-sunken px-4 py-3 font-medium wrap-anywhere select-all",
+          "col-span-full flex min-h-12 items-center rounded-control border border-line bg-sunken px-4 py-3 font-medium wrap-anywhere select-all",
           !stacked && "sm:col-span-1",
         )}
       >

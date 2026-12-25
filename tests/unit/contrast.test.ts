@@ -37,6 +37,7 @@ const TEXT = [
   ["on-accent", "accent"],
   ["on-accent", "accent-hover"],
   ["warn", "surface"],
+  ["warn", "sunken"],
   ["danger", "page"],
   ["danger", "surface"],
   ["page", "danger"],
