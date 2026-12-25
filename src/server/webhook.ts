@@ -1,5 +1,5 @@
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
-import type { Prisma } from "@/generated/prisma/client";
+import type { DeliveryStatus, Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { formatTime } from "@/lib/dates";
 import { getEnv } from "@/lib/env";
@@ -63,8 +63,8 @@ export function verifyWebhook(secret: string, headers: Headers, body: string, no
 
 const getBuiltInUrl = (calendarId: string) => `${getEnv().APP_URL}/api/mock-crm/${calendarId}`;
 
-/** One attempt with the current address and secret. Returns true when it is delivered. */
-export async function attemptDelivery(deliveryId: string, isLast: boolean): Promise<boolean> {
+/** One attempt with the current address and secret. */
+async function attemptDelivery(deliveryId: string, isLast: boolean): Promise<DeliveryStatus> {
   const { payload, booking } = await db.webhookDelivery.findUniqueOrThrow({
     where: { id: deliveryId },
     select: {
@@ -90,31 +90,71 @@ export async function attemptDelivery(deliveryId: string, isLast: boolean): Prom
   const delivered = responseCode !== null && responseCode >= 200 && responseCode < 300;
   const lastError = "error" in result ? result.error : delivered ? null : "status";
   const failed = isLast || lastError === "blocked";
-  await db.webhookDelivery.update({
-    where: { id: deliveryId },
-    data: {
-      url,
-      responseCode,
-      lastError,
-      status: delivered ? "DELIVERED" : failed ? "FAILED" : "PENDING",
-      attempts: { increment: 1 },
-    },
+  const status = delivered ? "DELIVERED" : failed ? "FAILED" : "PENDING";
+  const attempts = { increment: 1 };
+  const { count } = await db.webhookDelivery.updateMany({
+    // An event that was delivered once stays so, whatever happens to its copies.
+    where: { id: deliveryId, ...(!delivered && { status: { not: "DELIVERED" } }) },
+    data: { url, responseCode, lastError, status, attempts },
   });
-  return delivered || failed;
+  if (count === 0) {
+    await db.webhookDelivery.update({ where: { id: deliveryId }, data: { attempts } });
+  }
+  return status;
+}
+
+async function isDelivered(id: string) {
+  return (await db.webhookDelivery.count({ where: { id, status: "DELIVERED" } })) > 0;
 }
 
 /** Up to three attempts. Runs after the response, so it must never throw. */
 export async function deliverWebhook(deliveryId: string, delays = RETRY_DELAYS_MS) {
   try {
     for (let attempt = 0; attempt <= delays.length; attempt++) {
-      if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, delays[attempt - 1]));
-      if (await attemptDelivery(deliveryId, attempt === delays.length)) return;
+      if (attempt > 0) {
+        await new Promise((resolve) => setTimeout(resolve, delays[attempt - 1]));
+        // The owner may have sent it by hand during the pause.
+        if (await isDelivered(deliveryId)) return;
+      }
+      if ((await attemptDelivery(deliveryId, attempt === delays.length)) !== "PENDING") return;
     }
   } catch (error) {
     // The event stays PENDING and can be sent again by hand.
     console.error(`Webhook delivery ${deliveryId} was interrupted`, error);
   }
 }
+
+/** The same event once more. False when it is not in this calendar or not accepted. */
+export async function resendDelivery(deliveryId: string, calendarId: string): Promise<boolean> {
+  const own = await db.webhookDelivery.count({
+    where: { id: deliveryId, booking: { calendarId } },
+  });
+  return own > 0 && (await attemptDelivery(deliveryId, true)) === "DELIVERED";
+}
+
+const LOG_LIMIT = 50;
+
+/** The latest events of the calendar, newest first. */
+export async function getDeliveries(calendarId: string) {
+  return db.webhookDelivery.findMany({
+    where: { booking: { calendarId } },
+    orderBy: { createdAt: "desc" },
+    take: LOG_LIMIT,
+    select: {
+      id: true,
+      createdAt: true,
+      status: true,
+      attempts: true,
+      url: true,
+      responseCode: true,
+      lastError: true,
+      payload: true,
+      booking: { select: { firstName: true, lastName: true, startsAt: true, status: true } },
+    },
+  });
+}
+
+export type Delivery = Awaited<ReturnType<typeof getDeliveries>>[number];
 
 export function getWebhookSettings(calendarId: string) {
   return db.calendar.findUniqueOrThrow({

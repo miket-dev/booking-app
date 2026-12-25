@@ -1,11 +1,17 @@
 import { revalidatePath } from "next/cache";
 import { afterAll, beforeEach, describe, expect, test, vi } from "vitest";
-import { replaceSecret, saveUrl } from "@/app/admin/webhooks/actions";
+import { replaceSecret, resend, saveUrl } from "@/app/admin/webhooks/actions";
 import { POST } from "@/app/api/mock-crm/[calendarId]/route";
 import { db } from "@/lib/db";
 import { createBooking } from "@/server/booking";
 import { signSession } from "@/server/session";
-import { deliverWebhook, getWebhookSettings, signWebhook, verifyWebhook } from "@/server/webhook";
+import {
+  deliverWebhook,
+  getDeliveries,
+  getWebhookSettings,
+  signWebhook,
+  verifyWebhook,
+} from "@/server/webhook";
 import { checkHost, postJson, type PostResult } from "@/server/webhook-request";
 import { createCalendar, createClient, createSchedule, futureSlot } from "../factories";
 
@@ -235,5 +241,105 @@ describe("settings", () => {
     await expect(replaceSecret()).rejects.toMatchObject(login);
     session.token = await signSession((await createClient()).id);
     await expect(replaceSecret()).rejects.toMatchObject({ digest: expect.stringContaining(";/me;") });
+  });
+});
+
+describe("the journal", () => {
+  test("shows only this calendar, newest first, without the secret", async () => {
+    const { calendar, deliveryId } = await book();
+    await book();
+    const client = await createClient();
+    const next = await createBooking({
+      calendarId: calendar.id,
+      clientId: client.id,
+      startsAt: slot.startsAt,
+      firstName: "Игорь",
+      lastName: "Дым",
+    });
+    const log = await getDeliveries(calendar.id);
+    expect(log.map(({ id }) => id)).toEqual([next.ok && next.deliveryId, deliveryId]);
+    expect(log[0].booking.firstName).toBe("Игорь");
+    expect(JSON.stringify(log)).not.toContain("ecret");
+  });
+
+  test("holds the latest 50 events", async () => {
+    const { id: calendarId } = await createCalendar(createSchedule());
+    const { id: clientId } = await createClient();
+    const numbers = Array.from({ length: 51 }, (_, index) => index);
+    const booking = { calendarId, clientId, firstName: "Анна", lastName: "Л", startsAt: slot.startsAt };
+    const idOf = (number: number) => `${calendarId}-${number}`;
+    await db.booking.createMany({ data: numbers.map((number) => ({ ...booking, id: idOf(number) })) });
+    // Written in an order that has nothing to do with time.
+    const moment = (number: number) => new Date(Date.UTC(2026, 0, 1, 0, (number * 7) % 51));
+    await db.webhookDelivery.createMany({
+      data: numbers.map((number) => ({
+        bookingId: idOf(number),
+        payload: {},
+        createdAt: moment(number),
+      })),
+    });
+    const times = (await getDeliveries(calendarId)).map(({ createdAt }) => createdAt.getUTCMinutes());
+    expect(times).toEqual(numbers.slice(1).reverse());
+  });
+
+  test("a failed event is sent again to the new address as it was", async () => {
+    const { calendar, deliveryId } = await book();
+    answer({ status: 500 });
+    await deliverWebhook(deliveryId, []);
+    const first = lastCall().body;
+
+    session.token = await signSession(calendar.ownerId);
+    answer({ error: "timeout" });
+    expect(await resend(deliveryId)).toBe(false);
+    expect(await load(deliveryId)).toMatchObject({ status: "FAILED", attempts: 2, lastError: "timeout" });
+
+    await saveUrl(URL_OWN);
+    await replaceSecret();
+    const { webhookSecret } = await getWebhookSettings(calendar.id);
+    answer({ status: 201 });
+    expect(await resend(deliveryId)).toBe(true);
+    const { url, body, headers } = lastCall();
+    expect([url, body]).toEqual([URL_OWN, first]);
+    expect(verifyWebhook(webhookSecret, headers, body)).toBe(true);
+    expect(await load(deliveryId)).toMatchObject({ status: "DELIVERED", attempts: 3, responseCode: 201 });
+  });
+
+  test("a delivered event stays delivered", async () => {
+    const { calendar, deliveryId } = await book();
+    answer({ status: 200 });
+    await deliverWebhook(deliveryId, []);
+    session.token = await signSession(calendar.ownerId);
+    answer({ status: 500 });
+    expect(await resend(deliveryId)).toBe(false);
+    expect(await load(deliveryId)).toMatchObject({
+      status: "DELIVERED",
+      responseCode: 200,
+      attempts: 2,
+    });
+  });
+
+  test("automatic attempts stop once the owner has delivered the event", async () => {
+    const { calendar, deliveryId } = await book();
+    session.token = await signSession(calendar.ownerId);
+    vi.mocked(postJson).mockImplementationOnce(async () => {
+      answer({ status: 200 });
+      expect(await resend(deliveryId)).toBe(true);
+      return { error: "network" };
+    });
+    await deliverWebhook(deliveryId, [0, 0]);
+    expect(postJson).toHaveBeenCalledTimes(2);
+    expect((await load(deliveryId)).status).toBe("DELIVERED");
+  });
+
+  test("another calendar's event cannot be sent", async () => {
+    const { deliveryId } = await book();
+    await expect(resend(deliveryId)).rejects.toMatchObject({
+      digest: expect.stringContaining(";/login;"),
+    });
+    session.token = await signSession((await createCalendar(createSchedule())).ownerId);
+    for (const wrong of [deliveryId, "\0", undefined, { not: "x" }]) {
+      expect(await resend(wrong)).toBe(false);
+    }
+    expect(postJson).not.toHaveBeenCalled();
   });
 });
