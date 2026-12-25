@@ -6,6 +6,8 @@
 
 Next.js 16, React 19, TypeScript, Prisma 7, PostgreSQL, Tailwind CSS 4.
 
+**Рабочая версия:** https://booking-app-m-neo2-hll9.onreza.app, код подтверждения для любого номера **0000**. Настоящие данные не вводите.
+
 ## Запуск
 
 Нужны Node.js 22.12 или новее из ветки 22 и Docker.
@@ -96,7 +98,7 @@ npm run test:e2e      # основной сценарий в браузере н
 
 Демонстрировать лучше на production-адресе: защита preview может не пустить webhook ко встроенному приёмнику.
 
-На другом PaaS: Node.js 22, PostgreSQL, те же переменные вместе с `APP_URL`, миграции тем же способом, сборка `npm run build`,
+Рабочая версия развёрнута на Onreza. На нём и на другом PaaS нужны Node.js 22, PostgreSQL, те же переменные вместе с `APP_URL`, миграции тем же способом, сборка `npm run build`,
 запуск `npm start`. Для сборки нужны и `devDependencies`.
 
 ## Как это устроено
