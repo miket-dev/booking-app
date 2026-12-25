@@ -2,10 +2,10 @@ import { CancelBooking } from "@/components/cancel-booking";
 import { Icon } from "@/components/ui/icon";
 import { cx } from "@/lib/cx";
 import { formatDayMonth, formatTime } from "@/lib/dates";
-import { formatPhone } from "@/lib/phone";
 import { pluralizatorFactory } from "@/lib/plural";
 import type { OwnerSlot } from "@/server/owner-bookings";
 import { cancelClientBooking } from "./actions";
+import { PhoneLink } from "./booking-rows";
 
 const bookingsWord = pluralizatorFactory("запись", "записи", "записей");
 
@@ -87,12 +87,7 @@ function Person({ booking: { id, name, phone }, when, started, time }: PersonPro
         {time && <time className="w-14 shrink-0 font-semibold tabular-nums">{time}</time>}
         <span className="min-w-0 wrap-anywhere">{name}</span>
       </div>
-      <a
-        href={`tel:${phone}`}
-        className="inline-flex min-h-11 items-center justify-self-start whitespace-nowrap text-accent underline decoration-1 underline-offset-4 tabular-nums hover:decoration-2"
-      >
-        {formatPhone(phone)}
-      </a>
+      <PhoneLink phone={phone} />
       {!started && (
         <CancelBooking
           short

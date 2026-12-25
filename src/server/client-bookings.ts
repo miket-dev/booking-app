@@ -1,9 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { getCalendarName } from "@/lib/labels";
-import { toLocal } from "@/lib/slots";
-
-const HISTORY_LIMIT = 50;
+import { SLOT_MS, toLocal } from "@/lib/slots";
 
 const select = {
   id: true,
@@ -19,39 +17,39 @@ const select = {
   },
 } satisfies Prisma.BookingSelect;
 
-function toView({ calendar, ...booking }: Prisma.BookingGetPayload<{ select: typeof select }>) {
+function toView(
+  { calendar, ...booking }: Prisma.BookingGetPayload<{ select: typeof select }>,
+  now: Date,
+) {
   const { slug, timezone } = calendar;
   const { date, minute } = toLocal(booking.startsAt, timezone);
   const name = getCalendarName(calendar);
-  return { ...booking, date, startMinute: minute, timezone, slug, name };
+  const started = booking.startsAt <= now;
+  return { ...booking, started, date, startMinute: minute, timezone, slug, name };
 }
 
 export type ClientBooking = ReturnType<typeof toView>;
 
-/** All bookings of one person in every calendar. A started booking is a past one. */
+/** All bookings of one person in every calendar. A booking becomes a past one when it ends. */
 export async function getClientBookings(clientId: string, now: Date) {
+  const lastEnded = new Date(now.getTime() - SLOT_MS);
   const [upcoming, past, cancelled] = await Promise.all([
     db.booking.findMany({
-      where: { clientId, status: "ACTIVE", startsAt: { gt: now } },
+      where: { clientId, status: "ACTIVE", startsAt: { gt: lastEnded } },
       orderBy: { startsAt: "asc" },
       select,
     }),
     db.booking.findMany({
-      where: { clientId, status: "ACTIVE", startsAt: { lte: now } },
+      where: { clientId, status: "ACTIVE", startsAt: { lte: lastEnded } },
       orderBy: { startsAt: "desc" },
-      take: HISTORY_LIMIT,
       select,
     }),
     db.booking.findMany({
       where: { clientId, status: "CANCELLED" },
       orderBy: { startsAt: "desc" },
-      take: HISTORY_LIMIT,
       select,
     }),
   ]);
-  return {
-    upcoming: upcoming.map(toView),
-    past: past.map(toView),
-    cancelled: cancelled.map(toView),
-  };
+  const toViews = (bookings: typeof upcoming) => bookings.map((booking) => toView(booking, now));
+  return { upcoming: toViews(upcoming), past: toViews(past), cancelled: toViews(cancelled) };
 }

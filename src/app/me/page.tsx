@@ -1,16 +1,25 @@
 import type { Metadata } from "next";
 import { CancelBooking } from "@/components/cancel-booking";
+import { History } from "@/components/history";
 import { TextLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Icon } from "@/components/ui/icon";
 import { Panel } from "@/components/ui/panel";
 import { formatDayMonth, formatLongDay, formatTime } from "@/lib/dates";
+import { countPast } from "@/lib/labels";
+import { pluralizatorFactory } from "@/lib/plural";
 import { formatTimezone } from "@/lib/timezones";
 import { getClientBookings, type ClientBooking } from "@/server/client-bookings";
 import { requireUser } from "@/server/session";
 import { cancelMyBooking } from "./actions";
 
 export const metadata: Metadata = { title: "Мои записи" };
+
+const cancelledWords = pluralizatorFactory(
+  "отменённую запись",
+  "отменённые записи",
+  "отменённых записей",
+);
+const countCancelled = (count: number) => `${count} ${cancelledWords(count)}`;
 
 const formatWhen = (booking: ClientBooking) =>
   `${formatDayMonth(booking.date)}, ${formatTime(booking.startMinute)}`;
@@ -35,13 +44,17 @@ export default async function MyBookingsPage() {
           <ul className="divide-y divide-line">
             {upcoming.map((booking) => (
               <Row key={booking.id} booking={booking}>
-                <CancelBooking
-                  bookingId={booking.id}
-                  when={formatWhen(booking)}
-                  who={booking.name}
-                  hint="Место сразу смогут занять другие."
-                  action={cancelMyBooking}
-                />
+                {booking.started ? (
+                  <p className="font-medium text-accent">Идёт сейчас</p>
+                ) : (
+                  <CancelBooking
+                    bookingId={booking.id}
+                    when={formatWhen(booking)}
+                    who={booking.name}
+                    hint="Место сразу смогут занять другие."
+                    action={cancelMyBooking}
+                  />
+                )}
               </Row>
             ))}
           </ul>
@@ -53,38 +66,33 @@ export default async function MyBookingsPage() {
       )}
       {past.length + cancelled.length > 0 && (
         <Panel aria-label="История" className="mt-6 divide-y divide-line">
-          <History title="Прошедшие" bookings={past} />
-          <History title="Отменённые" bookings={cancelled} open={hasNews} />
+          {past.length > 0 && (
+            <History title={countPast(past.length)}>
+              <PastRows bookings={past} />
+            </History>
+          )}
+          {cancelled.length > 0 && (
+            <History title={countCancelled(cancelled.length)} open={hasNews}>
+              <PastRows bookings={cancelled} />
+            </History>
+          )}
         </Panel>
       )}
     </main>
   );
 }
 
-type HistoryProps = { title: string; bookings: ClientBooking[]; open?: boolean };
-
-function History({ title, bookings, open }: HistoryProps) {
-  if (bookings.length === 0) return null;
+function PastRows({ bookings }: { bookings: ClientBooking[] }) {
   return (
-    <details className="group" open={open}>
-      <summary className="flex min-h-13 list-none items-center justify-between px-4 font-medium hover:bg-sunken focus-visible:-outline-offset-3 [&::-webkit-details-marker]:hidden">
-        <span>
-          {title} <span className="font-normal text-ink-muted tabular-nums">{bookings.length}</span>
-        </span>
-        <span className="transition-transform group-open:rotate-180">
-          <Icon name="down" />
-        </span>
-      </summary>
-      <ul className="divide-y divide-line border-t border-line">
-        {bookings.map((booking) => (
-          <Row key={booking.id} booking={booking}>
-            <TextLink href={`/c/${booking.slug}`} aria-label={`Записаться снова: ${booking.name}`}>
-              Записаться снова
-            </TextLink>
-          </Row>
-        ))}
-      </ul>
-    </details>
+    <ul className="divide-y divide-line">
+      {bookings.map((booking) => (
+        <Row key={booking.id} booking={booking}>
+          <TextLink href={`/c/${booking.slug}`} aria-label={`Записаться снова: ${booking.name}`}>
+            Записаться снова
+          </TextLink>
+        </Row>
+      ))}
+    </ul>
   );
 }
 

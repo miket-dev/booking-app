@@ -26,6 +26,7 @@ beforeEach(() => {
 afterAll(() => db.$disconnect());
 
 const slot = futureSlot(12);
+const HOUR_MS = 3_600_000;
 
 const add = (calendarId: string, clientId: string, startsAt: Date) =>
   db.booking.create({
@@ -63,6 +64,7 @@ test("a client sees own bookings in every calendar, sorted into groups", async (
     id: later.id,
     startsAt: later.startsAt,
     cancelledBy: null,
+    started: false,
     date: expect.any(String),
     startMinute: 19 * 60,
     timezone: "Asia/Vladivostok",
@@ -71,11 +73,11 @@ test("a client sees own bookings in every calendar, sorted into groups", async (
   });
 });
 
-test("the history holds the latest 50 bookings of each kind", async () => {
+test("the whole history is there, the latest first", async () => {
   const { id: calendarId } = await createCalendar(createSchedule());
   const { id: clientId } = await createClient();
   const person = { calendarId, clientId, firstName: "Анна", lastName: "Лаврова" };
-  const rows = Array.from({ length: 51 }, (_, index) => ({
+  const rows = Array.from({ length: 120 }, (_, index) => ({
     ...person,
     startsAt: daysLater(slot.startsAt, -10 - index),
   }));
@@ -83,16 +85,22 @@ test("the history holds the latest 50 bookings of each kind", async () => {
   await db.booking.createMany({ data: rows.map((row) => ({ ...row, status: "CANCELLED" })) });
   const { past, cancelled } = await getClientBookings(clientId, new Date());
   for (const list of [past, cancelled]) {
-    expect(list).toHaveLength(50);
-    expect(list[0].startsAt).toEqual(rows[0].startsAt);
+    expect(list.map((booking) => booking.startsAt)).toEqual(rows.map((row) => row.startsAt));
   }
 });
 
-test("a booking that has started is a past one", async () => {
+test("a booking is upcoming until its hour ends", async () => {
   const { id } = await createCalendar(createSchedule());
   const [booking] = await addBookings(id, slot.startsAt);
-  const found = await getClientBookings(booking.clientId, slot.startsAt);
-  expect([found.upcoming.length, found.past.length]).toEqual([0, 1]);
+  const at = async (offset: number) => {
+    const now = new Date(slot.startsAt.getTime() + offset);
+    const { upcoming, past } = await getClientBookings(booking.clientId, now);
+    return { upcoming: upcoming.map(({ started }) => started), past: past.length };
+  };
+  expect(await at(-1)).toEqual({ upcoming: [false], past: 0 });
+  expect(await at(0)).toEqual({ upcoming: [true], past: 0 });
+  expect(await at(HOUR_MS - 1)).toEqual({ upcoming: [true], past: 0 });
+  expect(await at(HOUR_MS)).toEqual({ upcoming: [], past: 1 });
 });
 
 test("the action cancels only own upcoming bookings", async () => {

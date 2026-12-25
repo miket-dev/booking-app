@@ -86,7 +86,9 @@ test("from registration to a cancelled booking", async ({ page, browser }) => {
   await page.getByText("2 из 2").click();
   await expect(page.getByText("Игорь Дым")).toBeVisible();
   await expect(page.getByText("Мария Котова")).toBeVisible();
-  await expect(page.getByText("Анна Лаврова")).toHaveCount(0);
+  const cancelled = page.getByRole("region", { name: "Отменили клиенты" });
+  await expect(cancelled.getByRole("listitem")).toHaveCount(1);
+  await expect(cancelled.getByText("Анна Лаврова")).toBeVisible();
 
   await page.getByRole("link", { name: "Webhook" }).click();
   await expect(page.getByRole("heading", { name: "Webhook" })).toBeVisible();

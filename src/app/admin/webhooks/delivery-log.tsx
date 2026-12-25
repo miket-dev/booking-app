@@ -2,9 +2,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { Panel } from "@/components/ui/panel";
 import { cx } from "@/lib/cx";
-import { formatDayMonth, formatTime } from "@/lib/dates";
+import { formatMoment } from "@/lib/dates";
 import { pluralizatorFactory } from "@/lib/plural";
-import { toLocal } from "@/lib/slots";
 import type { Delivery } from "@/server/webhook";
 import { ResendButton } from "./resend-button";
 
@@ -27,11 +26,6 @@ function explain({ status, lastError, responseCode, booking }: Delivery) {
   if (lastError === "network") return `Не удалось соединиться с внешней системой. ${kept}`;
   if (lastError === "status") return `Внешняя система ответила кодом ${responseCode}. ${kept}`;
   return "Ответа ещё нет. Если это длится больше минуты, отправьте данные ещё раз.";
-}
-
-function formatMoment(time: Date, timezone: string) {
-  const { date, minute } = toLocal(time, timezone);
-  return `${formatDayMonth(date)}, ${formatTime(minute)}`;
 }
 
 export function DeliveryLog({ deliveries, timezone }: { deliveries: Delivery[]; timezone: string }) {

@@ -5,6 +5,7 @@ const DAY_MS = 24 * HOUR_MS;
 const STEP_MS = 15 * MINUTE_MS;
 
 const SLOT_MINUTES = 60;
+export const SLOT_MS = SLOT_MINUTES * MINUTE_MS;
 
 export type Schedule = {
   timezone: string;

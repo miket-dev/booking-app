@@ -1,4 +1,5 @@
 import { formatTime } from "./dates";
+import { pluralizatorFactory } from "./plural";
 import type { Schedule } from "./slots";
 
 type NamedCalendar = {
@@ -37,3 +38,7 @@ export function describeFormats({ individual, group }: ReturnType<typeof getForm
   if (individual && group) return "Индивидуальные и групповые занятия, 60 минут";
   return group ? "Групповые занятия, 60 минут" : "Индивидуальная запись, 60 минут";
 }
+
+const pastWords = pluralizatorFactory("прошедшую запись", "прошедшие записи", "прошедших записей");
+
+export const countPast = (count: number) => `${count} ${pastWords(count)}`;

@@ -1,3 +1,5 @@
+import { toLocal } from "./slots";
+
 // Dates here are plain calendar dates (YYYY-MM-DD), so UTC keeps them unchanged.
 const longWeekday = new Intl.DateTimeFormat("ru-RU", { timeZone: "UTC", weekday: "long" });
 const shortWeekday = new Intl.DateTimeFormat("ru-RU", { timeZone: "UTC", weekday: "short" });
@@ -26,6 +28,12 @@ export function formatDayMonth(date: string, now = new Date()) {
 /** Minutes from midnight as HH:MM; 1440 is "24:00". */
 export const formatTime = (minute: number) =>
   [Math.floor(minute / 60), minute % 60].map((part) => String(part).padStart(2, "0")).join(":");
+
+/** "26 декабря, 12:00" in the timezone of the calendar. */
+export function formatMoment(time: Date, timezone: string) {
+  const { date, minute } = toLocal(time, timezone);
+  return `${formatDayMonth(date)}, ${formatTime(minute)}`;
+}
 
 const months = [
   "январь", "февраль", "март", "апрель", "май", "июнь",
