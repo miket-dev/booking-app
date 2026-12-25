@@ -3,14 +3,16 @@
 import { Button, ButtonLink, TextLink } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { login } from "../actions";
-import { AuthForm } from "../auth-form";
+import { CodeForm } from "@/components/code-form";
 
 export function LoginForm() {
   return (
-    <AuthForm
+    <CodeForm
       action={login}
-      title="Вход по номеру телефона"
-      description="Для тех, кто ведёт расписание, и для тех, кто записывается."
+      heading={{
+        title: "Вход по номеру телефона",
+        description: "Для тех, кто ведёт расписание, и для тех, кто записывается.",
+      }}
       renderFields={({ values, errors }) => (
         <Field
           label="Телефон"
@@ -27,7 +29,7 @@ export function LoginForm() {
           Ещё нет расписания? <TextLink href="/register">Создать</TextLink>
         </p>
       }
-      renderUnknown={(retry) => (
+      renderStopped={(_reason, retry) => (
         <div className="grid gap-4">
           <h1>По этому номеру ничего нет</h1>
           <p>

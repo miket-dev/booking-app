@@ -1,10 +1,12 @@
-import type { FieldErrors } from "@/lib/validation";
+import type { FieldErrors } from "./validation";
 
-export type AuthState = {
-  step: "form" | "code" | "unknown";
+export type CodeFormState = {
+  step: "form" | "code" | "stopped";
   // Raw values as typed, so nothing is lost between the steps.
   values: Record<string, string>;
   errors: FieldErrors;
+  // Why the code step ended without success; chooses the text to show.
+  reason?: string;
   // Formatted number shown on the code step.
   phone?: string;
   // Changes with every answer; remounts the code input to clear it.

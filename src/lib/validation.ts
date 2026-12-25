@@ -43,6 +43,18 @@ export const personSchema = z.object({
   phone: phoneSchema,
 });
 
+/** An id from the browser: checks the type, and PostgreSQL rejects some characters. */
+export const isId = (value: unknown): value is string =>
+  typeof value === "string" && /^[a-z0-9]+$/.test(value);
+
+/** The server still decides whether such a slot exists. */
+export const slotSchema = z.object({
+  slug: z.string().min(1).max(100),
+  startsAt: z.iso.datetime().transform((value) => new Date(value)),
+});
+
+export const bookingSchema = personSchema.extend(slotSchema.shape);
+
 export type Person = z.infer<typeof personSchema>;
 
 export const registrationSchema = personSchema.extend({

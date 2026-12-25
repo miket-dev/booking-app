@@ -5,25 +5,26 @@ import { startTransition, useActionState, useEffect, useRef } from "react";
 import { Button, LinkButton } from "@/components/ui/button";
 import { CodeInput } from "@/components/ui/code-input";
 import { ErrorText } from "@/components/ui/error-text";
-import { getTypedValues, type AuthState } from "./state";
+import { getTypedValues, type CodeFormState } from "@/lib/code-form-state";
 
-type AuthFormProps = {
-  action: (previous: AuthState, formData: FormData) => Promise<AuthState>;
+type CodeFormProps = {
+  action: (previous: CodeFormState, formData: FormData) => Promise<CodeFormState>;
   initialValues?: Record<string, string>;
-  title: string;
-  description: string;
+  // Without it the page has its own heading.
+  heading?: { title: string; description: string };
+  confirmLabel?: string;
   // Shown below the first step only.
   footer?: React.ReactNode;
-  renderFields: (state: AuthState) => React.ReactNode;
-  renderUnknown?: (retry: () => void) => React.ReactNode;
+  renderFields: (state: CodeFormState) => React.ReactNode;
+  renderStopped?: (reason: string, retry: () => void) => React.ReactNode;
 };
 
-/** Two steps shared by registration and login: the fields, then the code. */
-export function AuthForm(props: AuthFormProps) {
+/** Two steps shared by registration, login and booking: the fields, then the code. */
+export function CodeForm(props: CodeFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
-  const unknownRef = useRef<HTMLDivElement>(null);
+  const stoppedRef = useRef<HTMLDivElement>(null);
   const [state, dispatch, pending] = useActionState(
-    async (previous: AuthState, payload: FormData | "edit"): Promise<AuthState> => {
+    async (previous: CodeFormState, payload: FormData | "edit"): Promise<CodeFormState> => {
       if (payload === "edit") return { ...previous, step: "form", errors: {} };
       payload.set("timezone", Intl.DateTimeFormat().resolvedOptions().timeZone);
       try {
@@ -46,17 +47,17 @@ export function AuthForm(props: AuthFormProps) {
 
   useEffect(() => {
     // The previous step is gone together with its focus; the code input focuses itself.
-    if (state.step === "unknown") unknownRef.current?.focus();
+    if (state.step === "stopped") stoppedRef.current?.focus();
     if (state.step !== "form" || state.attempt === 0) return;
     const form = formRef.current;
     const invalid = form?.querySelector<HTMLElement>("[aria-invalid=true]");
     (invalid ?? form?.querySelector<HTMLElement>("[name=phone]"))?.focus();
   }, [state]);
 
-  if (state.step === "unknown") {
+  if (state.step === "stopped") {
     return (
-      <div ref={unknownRef} tabIndex={-1} className="outline-none">
-        {props.renderUnknown?.(edit)}
+      <div ref={stoppedRef} tabIndex={-1} className="outline-none">
+        {props.renderStopped?.(state.reason ?? "", edit)}
       </div>
     );
   }
@@ -64,10 +65,12 @@ export function AuthForm(props: AuthFormProps) {
   if (state.step === "form") {
     return (
       <div className="grid gap-6">
-        <div className="grid gap-4">
-          <h1>{props.title}</h1>
-          <p className="text-ink-muted">{props.description}</p>
-        </div>
+        {props.heading && (
+          <div className="grid gap-4">
+            <h1>{props.heading.title}</h1>
+            <p className="text-ink-muted">{props.heading.description}</p>
+          </div>
+        )}
         <form key="form" ref={formRef} action={dispatch} noValidate className="grid gap-4">
           {props.renderFields(state)}
           {formError}
@@ -82,7 +85,7 @@ export function AuthForm(props: AuthFormProps) {
 
   return (
     <div className="grid gap-6">
-      <h1>Подтвердите номер</h1>
+      {props.heading && <h1>Подтвердите номер</h1>}
       <form key="code" action={dispatch} noValidate className="grid gap-4">
         {Object.entries(state.values).map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />
@@ -94,7 +97,7 @@ export function AuthForm(props: AuthFormProps) {
         <CodeInput key={state.attempt} name="code" error={state.errors.code} />
         {formError}
         <Button type="submit" wide disabled={pending}>
-          Подтвердить
+          {props.confirmLabel ?? "Подтвердить"}
         </Button>
       </form>
     </div>

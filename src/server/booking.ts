@@ -46,6 +46,28 @@ export async function createBooking(input: NewBooking): Promise<BookingResult> {
   });
 }
 
+/** The client's own booking with what the client may know about the calendar. */
+export async function getClientBooking(bookingId: string, clientId: string) {
+  const booking = await db.booking.findFirst({
+    where: { id: bookingId, clientId },
+    select: {
+      startsAt: true,
+      status: true,
+      calendar: {
+        select: {
+          ...scheduleSelect,
+          businessName: true,
+          owner: { select: { firstName: true, lastName: true } },
+        },
+      },
+    },
+  });
+  if (!booking) return null;
+  const { businessName, owner, ...schedule } = booking.calendar;
+  const name = businessName ?? `${owner.firstName} ${owner.lastName}`;
+  return { ...booking, calendar: { ...schedule, name } };
+}
+
 // No lock: cancelling only frees a place, and the condition makes it happen once.
 async function cancel(where: Prisma.BookingWhereInput, cancelledBy: "CLIENT" | "OWNER") {
   const { count } = await db.booking.updateMany({

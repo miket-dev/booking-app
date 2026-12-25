@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, expect, test, vi } from "vitest";
 import { login, register } from "@/app/(auth)/actions";
-import type { AuthState } from "@/app/(auth)/state";
+import type { CodeFormState } from "@/lib/code-form-state";
 import { db } from "@/lib/db";
 import { readSession } from "@/server/session";
 import { uniquePhone } from "../phone";
@@ -13,7 +13,7 @@ vi.mock("next/headers", () => ({
 beforeEach(() => jar.clear());
 afterAll(() => db.$disconnect());
 
-const START: AuthState = { step: "form", values: {}, errors: {}, attempt: 0 };
+const START: CodeFormState = { step: "form", values: {}, errors: {}, attempt: 0 };
 
 function createForm(fields: Record<string, string>) {
   const form = new FormData();
@@ -84,7 +84,7 @@ test("login opens the cabinet of the right kind", async () => {
 test("an unknown number gets no user and no session", async () => {
   const phone = uniquePhone();
   const state = await login(START, createForm({ phone, code: "0000" }));
-  expect(state.step).toBe("unknown");
+  expect(state.step).toBe("stopped");
   expect(await db.user.count({ where: { phone } })).toBe(0);
   expect(jar.size).toBe(0);
 });
