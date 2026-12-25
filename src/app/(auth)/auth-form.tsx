@@ -2,7 +2,7 @@
 
 import { unstable_rethrow } from "next/navigation";
 import { startTransition, useActionState, useEffect, useRef } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
 import { CodeInput } from "@/components/ui/code-input";
 import { ErrorText } from "@/components/ui/error-text";
 import { getTypedValues, type AuthState } from "./state";
@@ -89,13 +89,7 @@ export function AuthForm(props: AuthFormProps) {
         ))}
         <p>
           Код отправлен на <span className="whitespace-nowrap tabular-nums">{state.phone}</span>.{" "}
-          <button
-            type="button"
-            onClick={edit}
-            className="inline-flex min-h-11 items-center text-accent underline underline-offset-4"
-          >
-            Изменить номер
-          </button>
+          <LinkButton onClick={edit}>Изменить номер</LinkButton>
         </p>
         <CodeInput key={state.attempt} name="code" error={state.errors.code} />
         {formError}

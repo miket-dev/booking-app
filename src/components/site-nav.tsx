@@ -26,19 +26,28 @@ export function SiteNav({ role }: { role: "guest" | "client" | "admin" }) {
   if (role === "guest" && pathname === "/") return null;
 
   return (
-    <nav aria-label="Основное меню" className="flex flex-wrap gap-x-6">
-      {role === "guest" && <NavLink href="/login">Войти</NavLink>}
-      {role === "admin" && <NavLink href="/admin">Записи</NavLink>}
-      {role !== "guest" && (
-        <>
-          <NavLink href="/me">Мои записи</NavLink>
-          <form action={logout}>
-            <button type="submit" className={cx(itemClass, "text-ink-muted")}>
-              Выйти
-            </button>
-          </form>
-        </>
+    <>
+      {role === "admin" && (
+        // On a phone the cabinet menu takes its own row under the logo.
+        <nav aria-label="Кабинет" className="order-1 flex w-full flex-wrap gap-x-6 lg:order-none lg:ml-auto lg:w-auto">
+          <NavLink href="/admin">Записи</NavLink>
+          <NavLink href="/admin/schedule">Расписание</NavLink>
+        </nav>
       )}
-    </nav>
+      <nav aria-label="Основное меню" className="flex flex-wrap gap-x-6">
+        {role === "guest" ? (
+          <NavLink href="/login">Войти</NavLink>
+        ) : (
+          <>
+            <NavLink href="/me">Мои записи</NavLink>
+            <form action={logout}>
+              <button type="submit" className={cx(itemClass, "text-ink-muted")}>
+                Выйти
+              </button>
+            </form>
+          </>
+        )}
+      </nav>
+    </>
   );
 }

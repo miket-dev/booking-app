@@ -40,7 +40,8 @@ function getFormatter(timezone: string) {
   return formatter;
 }
 
-function toLocal(time: number, timezone: string) {
+/** Calendar date (YYYY-MM-DD) and minutes from midnight at this instant in the timezone. */
+export function toLocal(time: Date | number, timezone: string) {
   const parts: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {};
   for (const { type, value } of getFormatter(timezone).formatToParts(time)) parts[type] = value;
   return {
@@ -49,9 +50,8 @@ function toLocal(time: number, timezone: string) {
   };
 }
 
-/** Calendar date (YYYY-MM-DD) at this instant in the given timezone. */
 export const localDate = (instant: Date, timezone: string) =>
-  toLocal(instant.getTime(), timezone).date;
+  toLocal(instant, timezone).date;
 
 // ISO weekday: 1 is Monday, 7 is Sunday.
 function weekdayOf(date: string) {

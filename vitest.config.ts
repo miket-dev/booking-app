@@ -14,6 +14,7 @@ export default defineConfig({
       DATABASE_URL: getTestDatabaseUrl(),
       SESSION_SECRET: "test-session-secret-with-32-characters",
       OTP_TEST_CODE: "0000",
+      APP_URL: "https://zapishis.example",
     },
   },
 });

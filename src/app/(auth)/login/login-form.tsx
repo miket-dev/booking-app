@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink, TextLink } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { login } from "../actions";
 import { AuthForm } from "../auth-form";
@@ -25,13 +24,7 @@ export function LoginForm() {
       )}
       footer={
         <p>
-          Ещё нет расписания?{" "}
-          <Link
-            href="/register"
-            className="inline-flex min-h-11 items-center text-accent underline underline-offset-4"
-          >
-            Создать
-          </Link>
+          Ещё нет расписания? <TextLink href="/register">Создать</TextLink>
         </p>
       }
       renderUnknown={(retry) => (

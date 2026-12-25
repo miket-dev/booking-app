@@ -5,7 +5,8 @@ import { Icon } from "./ui/icon";
 
 export async function SiteHeader() {
   const user = await getCurrentUser();
-  const role = user ? (user.calendar ? "admin" : "client") : "guest";
+  // Until the schedule is saved there is nothing to open in the cabinet.
+  const role = user ? (user.calendar?.slug ? "admin" : "client") : "guest";
 
   return (
     <header className="border-b border-line bg-surface">
