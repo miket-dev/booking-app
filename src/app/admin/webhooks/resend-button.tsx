@@ -19,7 +19,7 @@ export function ResendButton({ deliveryId, label, delivered }: ResendButtonProps
         const done = await resend(deliveryId);
         const refused = delivered
           ? "Повтор не принят, но данные уже были доставлены"
-          : "Внешняя система не приняла данные";
+          : "Не доставлено, причина в журнале";
         showToast(done ? "Доставлено" : refused);
       } catch (failure) {
         unstable_rethrow(failure);

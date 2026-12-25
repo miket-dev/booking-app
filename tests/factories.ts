@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
+import { encrypt } from "@/server/secret-box";
 import { generateSlots, localDate, type Schedule } from "@/lib/slots";
 import { uniquePhone } from "./phone";
 
@@ -34,7 +35,7 @@ export async function createCalendar(
       ...rest,
       businessName,
       slug: schedule ? randomUUID() : null,
-      webhookSecret: "secret",
+      webhookSecret: encrypt("secret"),
       workingDays: { create: workingDays },
       slotCapacities: { create: slotCapacities },
       owner: { create: { firstName: "Ольга", lastName: "Ветрова", phone: uniquePhone() } },

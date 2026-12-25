@@ -4,13 +4,15 @@ import { db } from "@/lib/db";
 import { formatTime } from "@/lib/dates";
 import { getEnv } from "@/lib/env";
 import type { Slot } from "@/lib/slots";
+import { decrypt, encrypt } from "./secret-box";
 import { checkHost, parseWebhookUrl, postJson, type PostResult } from "./webhook-request";
 
 // Pauses before the second and the third attempt.
 const RETRY_DELAYS_MS = [1_000, 3_000];
 const MAX_AGE_SECONDS = 5 * 60;
 
-export const createWebhookSecret = () => randomBytes(32).toString("hex");
+/** A new random secret, already encrypted for the database. */
+export const createWebhookSecret = () => encrypt(randomBytes(32).toString("hex"));
 
 type EventSource = {
   booking: { id: string; firstName: string; lastName: string; client: { phone: string } };
@@ -74,22 +76,27 @@ async function attemptDelivery(deliveryId: string, isLast: boolean): Promise<Del
       },
     },
   });
-  const { id, webhookUrl, webhookSecret } = booking.calendar;
+  const { id, webhookUrl } = booking.calendar;
+  const secret = decrypt(booking.calendar.webhookSecret);
   const url = webhookUrl ?? getBuiltInUrl(id);
   const body = JSON.stringify(payload);
   const timestamp = String(Math.floor(Date.now() / 1000));
-  const result: PostResult = await postJson(new URL(url), body, {
-    trusted: !webhookUrl,
-    headers: {
-      "X-Webhook-Timestamp": timestamp,
-      "X-Webhook-Signature": signWebhook(webhookSecret, timestamp, body),
-    },
-  });
+  const result: PostResult | { error: "secret" } =
+    secret === null
+      ? { error: "secret" }
+      : await postJson(new URL(url), body, {
+          trusted: !webhookUrl,
+          headers: {
+            "X-Webhook-Timestamp": timestamp,
+            "X-Webhook-Signature": signWebhook(secret, timestamp, body),
+          },
+        });
 
   const responseCode = "status" in result ? result.status : null;
   const delivered = responseCode !== null && responseCode >= 200 && responseCode < 300;
   const lastError = "error" in result ? result.error : delivered ? null : "status";
-  const failed = isLast || lastError === "blocked";
+  // Trying again would not help until the owner changes the settings.
+  const failed = isLast || lastError === "blocked" || lastError === "secret";
   const status = delivered ? "DELIVERED" : failed ? "FAILED" : "PENDING";
   const attempts = { increment: 1 };
   const { count } = await db.webhookDelivery.updateMany({
@@ -156,11 +163,13 @@ export async function getDeliveries(calendarId: string) {
 
 export type Delivery = Awaited<ReturnType<typeof getDeliveries>>[number];
 
-export function getWebhookSettings(calendarId: string) {
-  return db.calendar.findUniqueOrThrow({
+/** The secret is null when it cannot be decrypted; the owner has to replace it. */
+export async function getWebhookSettings(calendarId: string) {
+  const { webhookUrl, webhookSecret } = await db.calendar.findUniqueOrThrow({
     where: { id: calendarId },
     select: { webhookUrl: true, webhookSecret: true },
   });
+  return { url: webhookUrl, secret: decrypt(webhookSecret) };
 }
 
 export type SaveUrlResult = { ok: true } | { ok: false; code: "invalid" | "blocked" | "not-found" };

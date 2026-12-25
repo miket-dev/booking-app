@@ -4,6 +4,7 @@ import { replaceSecret, resend, saveUrl } from "@/app/admin/webhooks/actions";
 import { POST } from "@/app/api/mock-crm/[calendarId]/route";
 import { db } from "@/lib/db";
 import { createBooking } from "@/server/booking";
+import { encrypt } from "@/server/secret-box";
 import { signSession } from "@/server/session";
 import {
   deliverWebhook,
@@ -87,12 +88,27 @@ test("a refused booking creates no event", async () => {
   expect(await db.webhookDelivery.count({ where })).toBe(1);
 });
 
+const receive = (calendarId: string, headers: Headers, body: string) => {
+  headers.set("Content-Length", String(Buffer.byteLength(body)));
+  const request = new Request("https://zapishis.example/", { method: "POST", headers, body });
+  return POST(request, { params: Promise.resolve({ calendarId }) });
+};
+
+// What a sender with the secret from the factory would add.
+const signed = (time: number, body = "{}") => {
+  const timestamp = String(Math.floor(time / 1000));
+  return new Headers({
+    "X-Webhook-Timestamp": timestamp,
+    "X-Webhook-Signature": signWebhook("secret", timestamp, body),
+  });
+};
+
 describe("delivery", () => {
   test("goes to the owner's address, signed with the calendar's own secret", async () => {
     const { calendar, deliveryId } = await book(1);
     await db.calendar.update({
       where: { id: calendar.id },
-      data: { webhookUrl: URL_OWN, webhookSecret: "own-secret" },
+      data: { webhookUrl: URL_OWN, webhookSecret: encrypt("own-secret") },
     });
     answer({ status: 204 });
     await deliverWebhook(deliveryId, [0, 0]);
@@ -171,12 +187,6 @@ describe("delivery", () => {
 });
 
 describe("the built-in receiver", () => {
-  const receive = (calendarId: string, headers: Headers, body: string) => {
-    headers.set("Content-Length", String(Buffer.byteLength(body)));
-    const request = new Request("https://zapishis.example/", { method: "POST", headers, body });
-    return POST(request, { params: Promise.resolve({ calendarId }) });
-  };
-
   test("accepts what the service sends without an own address", async () => {
     const { calendar, deliveryId } = await book();
     answer({ status: 200 });
@@ -191,13 +201,6 @@ describe("the built-in receiver", () => {
 
   test("refuses missing, old and oversized requests", async () => {
     const { id } = await createCalendar(createSchedule());
-    const signed = (time: number, body = "{}") => {
-      const timestamp = String(Math.floor(time / 1000));
-      return new Headers({
-        "X-Webhook-Timestamp": timestamp,
-        "X-Webhook-Signature": signWebhook("secret", timestamp, body),
-      });
-    };
     expect((await receive(id, signed(Date.now()), "{}")).status).toBe(200);
     expect((await receive(id, new Headers(), "{}")).status).toBe(401);
     expect((await receive(id, signed(Date.now() - 6 * 60_000), "{}")).status).toBe(401);
@@ -208,6 +211,21 @@ describe("the built-in receiver", () => {
   });
 });
 
+test("a secret that cannot be read stops sending until it is replaced", async () => {
+  const { calendar, deliveryId } = await book();
+  await db.calendar.update({ where: { id: calendar.id }, data: { webhookSecret: "unreadable" } });
+  answer({ status: 200 });
+  await deliverWebhook(deliveryId, [0, 0]);
+  expect(postJson).not.toHaveBeenCalled();
+  expect(await load(deliveryId)).toMatchObject({ status: "FAILED", attempts: 1, lastError: "secret" });
+  expect((await getWebhookSettings(calendar.id)).secret).toBeNull();
+  expect((await receive(calendar.id, signed(Date.now()), "{}")).status).toBe(401);
+
+  session.token = await signSession(calendar.ownerId);
+  await replaceSecret();
+  expect(await resend(deliveryId)).toBe(true);
+});
+
 describe("settings", () => {
   test("belong to the calendar from the session", async () => {
     const [mine, other] = [await createCalendar(createSchedule()), await createCalendar(createSchedule())];
@@ -215,13 +233,16 @@ describe("settings", () => {
     expect(await saveUrl(` ${URL_OWN} `)).toEqual({ ok: true });
     await replaceSecret();
     const settings = await getWebhookSettings(mine.id);
-    expect(settings.webhookUrl).toBe(URL_OWN);
-    expect(settings.webhookSecret).toMatch(/^[0-9a-f]{64}$/);
-    expect(await getWebhookSettings(other.id)).toEqual({ webhookUrl: null, webhookSecret: "secret" });
+    expect(settings.url).toBe(URL_OWN);
+    expect(settings.secret).toMatch(/^[0-9a-f]{64}$/);
+    // The database itself does not give the secret away.
+    const stored = await db.calendar.findUniqueOrThrow({ where: { id: mine.id } });
+    expect(stored.webhookSecret).not.toContain(settings.secret);
+    expect(await getWebhookSettings(other.id)).toEqual({ url: null, secret: "secret" });
     expect(revalidatePath).toHaveBeenCalledWith("/admin/webhooks");
 
     expect(await saveUrl("")).toEqual({ ok: true });
-    expect((await getWebhookSettings(mine.id)).webhookUrl).toBeNull();
+    expect((await getWebhookSettings(mine.id)).url).toBeNull();
   });
 
   test("a wrong address changes nothing", async () => {
@@ -232,7 +253,7 @@ describe("settings", () => {
     expect(await saveUrl(undefined)).toEqual({ ok: false, code: "invalid" });
     vi.mocked(checkHost).mockResolvedValue("blocked");
     expect(await saveUrl("https://inside.example/")).toEqual({ ok: false, code: "blocked" });
-    expect((await getWebhookSettings(id)).webhookUrl).toBe(URL_OWN);
+    expect((await getWebhookSettings(id)).url).toBe(URL_OWN);
   });
 
   test("a guest and a client cannot reach them", async () => {
@@ -295,12 +316,12 @@ describe("the journal", () => {
 
     await saveUrl(URL_OWN);
     await replaceSecret();
-    const { webhookSecret } = await getWebhookSettings(calendar.id);
+    const { secret } = await getWebhookSettings(calendar.id);
     answer({ status: 201 });
     expect(await resend(deliveryId)).toBe(true);
     const { url, body, headers } = lastCall();
     expect([url, body]).toEqual([URL_OWN, first]);
-    expect(verifyWebhook(webhookSecret, headers, body)).toBe(true);
+    expect(verifyWebhook(secret!, headers, body)).toBe(true);
     expect(await load(deliveryId)).toMatchObject({ status: "DELIVERED", attempts: 3, responseCode: 201 });
   });
 

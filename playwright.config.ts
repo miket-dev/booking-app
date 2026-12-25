@@ -27,6 +27,7 @@ export default defineConfig({
       DATABASE_URL: getE2eDatabaseUrl(),
       SESSION_SECRET: "e2e-session-secret-with-32-characters",
       OTP_TEST_CODE: "0000",
+      WEBHOOK_SECRET_KEY: "dGVzdC1rZXktdGVzdC1rZXktdGVzdC1rZXktMTIzNDU=",
       APP_URL: origin,
     },
   },

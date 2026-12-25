@@ -15,6 +15,8 @@ const statuses: Record<Delivery["status"], { text: string; icon: IconName; class
   FAILED: { text: "Ошибка", icon: "warning", className: "text-danger" },
 };
 
+const REDIRECTS = [301, 302, 303, 307, 308];
+
 function explain({ status, lastError, responseCode, booking }: Delivery) {
   if (status === "DELIVERED") return "Внешняя система приняла данные.";
   const kept =
@@ -24,6 +26,12 @@ function explain({ status, lastError, responseCode, booking }: Delivery) {
   if (lastError === "timeout") return `Внешняя система не ответила за 5 секунд. ${kept}`;
   if (lastError === "blocked") return `Адрес ведёт во внутреннюю сеть, отправка запрещена. ${kept}`;
   if (lastError === "network") return `Не удалось соединиться с внешней системой. ${kept}`;
+  if (lastError === "secret") {
+    return `Не удалось прочитать секрет подписи. Если вы его ещё не заменили, сделайте это. ${kept}`;
+  }
+  if (responseCode && REDIRECTS.includes(responseCode)) {
+    return `Адрес перенаправляет запрос (код ${responseCode}). Укажите конечный адрес. ${kept}`;
+  }
   if (lastError === "status") return `Внешняя система ответила кодом ${responseCode}. ${kept}`;
   return "Ответа ещё нет. Если это длится больше минуты, отправьте данные ещё раз.";
 }

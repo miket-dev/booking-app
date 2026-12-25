@@ -48,6 +48,7 @@ model Calendar {
   capacity      Int      @default(1)
   // Without a URL, events go to the built-in test receiver.
   webhookUrl    String?
+  // Encrypted by src/server/secret-box.ts.
   webhookSecret String
   createdAt     DateTime @default(now()) @db.Timestamptz(3)
 

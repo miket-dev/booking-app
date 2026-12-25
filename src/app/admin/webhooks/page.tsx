@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Webhook" };
 
 export default async function WebhooksPage() {
   const { calendar } = await requireAdmin();
-  const [{ webhookUrl, webhookSecret }, deliveries] = await Promise.all([
+  const [{ url, secret }, deliveries] = await Promise.all([
     getWebhookSettings(calendar.id),
     getDeliveries(calendar.id),
   ]);
@@ -20,7 +20,7 @@ export default async function WebhooksPage() {
         О каждой новой записи сервис сообщает вашей системе. Пока адрес не указан, данные получает
         встроенный тестовый приёмник.
       </p>
-      <WebhookSettings url={webhookUrl ?? ""} secret={webhookSecret} />
+      <WebhookSettings url={url ?? ""} secret={secret} />
       <h2 className="mt-8 mb-3">Последние отправки</h2>
       <DeliveryLog deliveries={deliveries} timezone={calendar.timezone} />
     </main>

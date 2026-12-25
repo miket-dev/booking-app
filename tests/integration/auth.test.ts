@@ -2,6 +2,7 @@ import { afterAll, expect, test } from "vitest";
 import { db } from "@/lib/db";
 import type { Registration } from "@/lib/validation";
 import { findUserByPhone, registerAdmin, verifyCode } from "@/server/auth";
+import { decrypt } from "@/server/secret-box";
 import { uniquePhone } from "../phone";
 
 afterAll(() => db.$disconnect());
@@ -34,9 +35,9 @@ test("registration creates a user with a calendar and its own secret", async () 
 
   const [{ calendar }, other] = [await load(first.phone), await load(second.phone)];
   expect(calendar).toMatchObject({ businessName: "Тихий час", timezone: "Europe/Moscow", slug: null });
-  expect(calendar!.webhookSecret).toMatch(/^[0-9a-f]{64}$/);
+  expect(decrypt(calendar!.webhookSecret)).toMatch(/^[0-9a-f]{64}$/);
   expect(other.calendar!.businessName).toBeNull();
-  expect(other.calendar!.webhookSecret).not.toBe(calendar!.webhookSecret);
+  expect(decrypt(other.calendar!.webhookSecret)).not.toBe(decrypt(calendar!.webhookSecret));
 });
 
 test("an existing administrator is returned unchanged", async () => {

@@ -19,7 +19,7 @@ const urlErrors = {
   "not-found": "Не удалось найти такой узел. Проверьте адрес",
 };
 
-export function WebhookSettings({ url, secret }: { url: string; secret: string }) {
+export function WebhookSettings({ url, secret }: { url: string; secret: string | null }) {
   return (
     <Panel aria-label="Настройки" className="grid gap-6 p-4 sm:p-6">
       <UrlForm url={url} />
@@ -85,7 +85,7 @@ function UrlForm({ url }: { url: string }) {
   );
 }
 
-function Secret({ secret }: { secret: string }) {
+function Secret({ secret }: { secret: string | null }) {
   const showToast = useToast();
   const copy = useCopy();
   const [visible, setVisible] = useState(false);
@@ -117,23 +117,31 @@ function Secret({ secret }: { secret: string }) {
           По нему ваша система проверяет, что запрос отправил этот сервис. Никому его не показывайте.
         </p>
       </div>
-      <p className="flex min-h-12 items-center rounded-control border border-line bg-sunken px-4 py-3 wrap-anywhere tabular-nums">
-        {visible ? (
-          secret
-        ) : (
+      {secret === null ? (
+        <ErrorText>Секрет не удалось прочитать, данные не отправляются. Замените его</ErrorText>
+      ) : (
+        <p className="flex min-h-12 items-center rounded-control border border-line bg-sunken px-4 py-3 wrap-anywhere tabular-nums">
+          {visible ? (
+            secret
+          ) : (
+            <>
+              <span className="sr-only">Скрыт</span>
+              <span aria-hidden="true">{"•".repeat(24)}</span>
+            </>
+          )}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-3">
+        {secret !== null && (
           <>
-            <span className="sr-only">Скрыт</span>
-            <span aria-hidden="true">{"•".repeat(24)}</span>
+            <Button variant="quiet" small onClick={() => setVisible(!visible)}>
+              {visible ? "Скрыть" : "Показать"}
+            </Button>
+            <Button variant="quiet" small onClick={() => copy(secret, "Секрет скопирован")}>
+              Скопировать
+            </Button>
           </>
         )}
-      </p>
-      <div className="flex flex-wrap gap-3">
-        <Button variant="quiet" small onClick={() => setVisible(!visible)}>
-          {visible ? "Скрыть" : "Показать"}
-        </Button>
-        <Button variant="quiet" small onClick={() => copy(secret, "Секрет скопирован")}>
-          Скопировать
-        </Button>
         <Button
           variant="quiet"
           small
@@ -148,8 +156,8 @@ function Secret({ secret }: { secret: string }) {
       <Dialog open={confirming} onClose={() => setConfirming(false)} title="Заменить секрет?">
         <div className="grid gap-4">
           <p>
-            Старый сразу перестанет действовать. Пока вы не укажете новый в своей системе, она не
-            сможет проверить запросы.
+            {secret !== null && "Старый сразу перестанет действовать. "}
+            Пока вы не укажете новый в своей системе, она не сможет проверить запросы.
           </p>
           {error && <ErrorText role="alert">{CONNECTION_ERROR}</ErrorText>}
           <div className="mt-2 grid gap-3 sm:grid-cols-2">

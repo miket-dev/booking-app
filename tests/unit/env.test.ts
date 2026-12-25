@@ -19,10 +19,19 @@ test("the address of the site comes from APP_URL, then from Vercel", async () =>
   expect((await load()).APP_URL).toBe("https://zapishis-git-new.vercel.app");
 });
 
+test("a key that fails several checks is named once", async () => {
+  vi.stubEnv("WEBHOOK_SECRET_KEY", "abc");
+  const error = await load().catch((reason: Error) => reason.message);
+  expect(error).toBe("Missing or invalid environment variables: WEBHOOK_SECRET_KEY");
+});
+
 test("an error names the variable and never its value", async () => {
   vi.stubEnv("APP_URL", "");
   vi.stubEnv("SESSION_SECRET", "too-short");
+  // Valid base64, but only 16 bytes.
+  vi.stubEnv("WEBHOOK_SECRET_KEY", "c2l4dGVlbi1ieXRlcy1rZQ==");
   const error = await load().catch((reason: Error) => reason.message);
-  expect(error).toContain("SESSION_SECRET, APP_URL");
+  expect(error).toContain("SESSION_SECRET, WEBHOOK_SECRET_KEY, APP_URL");
   expect(error).not.toContain("too-short");
+  expect(error).not.toContain("c2l4");
 });
