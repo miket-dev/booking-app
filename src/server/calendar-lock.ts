@@ -7,7 +7,7 @@ export type Busy = { ok: false; code: "busy" };
 export async function withCalendarLock<T>(
   calendarId: string,
   run: (tx: Prisma.TransactionClient) => Promise<T>,
-  lockTimeoutMs = 8_000,
+  lockTimeoutMs = 4_000,
 ): Promise<T | Busy> {
   try {
     return await db.$transaction(
@@ -17,7 +17,8 @@ export async function withCalendarLock<T>(
         await tx.$queryRaw`SELECT id FROM "Calendar" WHERE id = ${calendarId} FOR UPDATE`;
         return run(tx);
       },
-      { maxWait: 5_000, timeout: 10_000 },
+      // Another level would take its snapshot before the wait and miss new bookings.
+      { maxWait: 5_000, timeout: 10_000, isolationLevel: "ReadCommitted" },
     );
   } catch (error) {
     if (isTimeout(error)) return { ok: false, code: "busy" };

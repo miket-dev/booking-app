@@ -12,6 +12,11 @@ enum BookingStatus {
   CANCELLED
 }
 
+enum CancelledBy {
+  CLIENT
+  OWNER
+}
+
 enum DeliveryStatus {
   PENDING
   DELIVERED
@@ -87,6 +92,7 @@ model Booking {
   lastName    String
   status      BookingStatus @default(ACTIVE)
   cancelledAt DateTime?     @db.Timestamptz(3)
+  cancelledBy CancelledBy?
   createdAt   DateTime      @default(now()) @db.Timestamptz(3)
 
   calendar Calendar         @relation(fields: [calendarId], references: [id])

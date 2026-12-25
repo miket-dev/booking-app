@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { getEnv } from "@/lib/env";
-import type { Registration } from "@/lib/validation";
+import type { Person, Registration } from "@/lib/validation";
 
 /** The single place to replace with a real SMS check. */
 export async function verifyCode(phone: string, code: string) {
@@ -14,6 +14,13 @@ export function findUserByPhone(phone: string) {
     where: { phone },
     select: { id: true, calendar: { select: { id: true } } },
   });
+}
+
+/** Call only after verifyCode. A known person keeps the saved name. */
+export async function findOrCreateClient(person: Person): Promise<string> {
+  // skipDuplicates makes simultaneous requests for one phone safe.
+  await db.user.createMany({ data: person, skipDuplicates: true });
+  return (await db.user.findUniqueOrThrow({ where: { phone: person.phone }, select: { id: true } })).id;
 }
 
 /** Call only after verifyCode. An existing administrator is returned unchanged. */

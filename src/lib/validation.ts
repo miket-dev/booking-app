@@ -43,6 +43,8 @@ export const personSchema = z.object({
   phone: phoneSchema,
 });
 
+export type Person = z.infer<typeof personSchema>;
+
 export const registrationSchema = personSchema.extend({
   businessName: z
     .string()
