@@ -1,8 +1,8 @@
-import { randomBytes } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import type { Person, Registration } from "@/lib/validation";
+import { createWebhookSecret } from "./webhook";
 
 /** The single place to replace with a real SMS check. */
 export async function verifyCode(phone: string, code: string) {
@@ -26,7 +26,7 @@ export async function findOrCreateClient(person: Person): Promise<string> {
 /** Call only after verifyCode. An existing administrator is returned unchanged. */
 export async function registerAdmin(input: Registration): Promise<string> {
   const { phone, firstName, lastName, businessName, timezone } = input;
-  const calendar = { businessName, timezone, webhookSecret: randomBytes(32).toString("hex") };
+  const calendar = { businessName, timezone, webhookSecret: createWebhookSecret() };
 
   const existing = await findUserByPhone(phone);
   if (existing?.calendar) return existing.id;

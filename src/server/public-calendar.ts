@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { addDays } from "@/lib/dates";
+import { getCalendarName } from "@/lib/labels";
 import { generateSlots, type Schedule } from "@/lib/slots";
 import { scheduleSelect } from "./schedule";
 
@@ -20,7 +21,7 @@ export async function getPublicCalendar(slug: string) {
   });
   if (!calendar) return null;
   const { id, businessName, owner, ...schedule } = calendar;
-  return { id, name: businessName ?? `${owner.firstName} ${owner.lastName}`, schedule };
+  return { id, name: getCalendarName({ businessName, owner }), schedule };
 }
 
 export type PublicSlot = {

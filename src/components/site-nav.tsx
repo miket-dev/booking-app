@@ -32,6 +32,7 @@ export function SiteNav({ role }: { role: "guest" | "client" | "admin" }) {
         <nav aria-label="Кабинет" className="order-1 flex w-full flex-wrap gap-x-6 lg:order-none lg:ml-auto lg:w-auto">
           <NavLink href="/admin">Записи</NavLink>
           <NavLink href="/admin/schedule">Расписание</NavLink>
+          <NavLink href="/admin/webhooks">Webhook</NavLink>
         </nav>
       )}
       <nav aria-label="Основное меню" className="flex flex-wrap gap-x-6">

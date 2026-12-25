@@ -1,0 +1,239 @@
+import { revalidatePath } from "next/cache";
+import { afterAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { replaceSecret, saveUrl } from "@/app/admin/webhooks/actions";
+import { POST } from "@/app/api/mock-crm/[calendarId]/route";
+import { db } from "@/lib/db";
+import { createBooking } from "@/server/booking";
+import { signSession } from "@/server/session";
+import { deliverWebhook, getWebhookSettings, signWebhook, verifyWebhook } from "@/server/webhook";
+import { checkHost, postJson, type PostResult } from "@/server/webhook-request";
+import { createCalendar, createClient, createSchedule, futureSlot } from "../factories";
+
+vi.mock("@/server/webhook-request", async (load) => ({
+  ...(await load<typeof import("@/server/webhook-request")>()),
+  postJson: vi.fn(),
+  checkHost: vi.fn(),
+}));
+const session = vi.hoisted(() => ({ token: undefined as string | undefined }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: () => session.token && { value: session.token } }),
+}));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+
+const answer = (...results: PostResult[]) => {
+  for (const result of results) vi.mocked(postJson).mockResolvedValueOnce(result);
+};
+
+beforeEach(() => {
+  session.token = undefined;
+  vi.mocked(postJson).mockReset();
+  vi.mocked(checkHost).mockReset().mockResolvedValue("ok");
+});
+afterAll(() => db.$disconnect());
+
+const slot = futureSlot(12);
+const URL_OWN = "https://crm.example/hooks";
+
+async function book(capacity = 3) {
+  const calendar = await createCalendar(createSchedule({ capacity }), "Тихий час");
+  const client = await createClient();
+  const input = { calendarId: calendar.id, clientId: client.id, startsAt: slot.startsAt };
+  const result = await createBooking({ ...input, firstName: "Мария", lastName: "Котова" });
+  if (!result.ok) throw new Error(result.code);
+  return { calendar, client, ...result };
+}
+
+const load = (id: string) => db.webhookDelivery.findUniqueOrThrow({ where: { id } });
+const lastCall = () => {
+  const [url, body, { headers, trusted }] = vi.mocked(postJson).mock.lastCall!;
+  return { url: url.href, body, headers: new Headers(headers), trusted };
+};
+
+test("a booking creates one event with everything about it", async () => {
+  const { calendar, client, bookingId, deliveryId } = await book();
+  const deliveries = await db.webhookDelivery.findMany({ where: { bookingId } });
+  expect(deliveries).toHaveLength(1);
+  expect(deliveries[0]).toMatchObject({ id: deliveryId, status: "PENDING", attempts: 0, url: null });
+  expect(deliveries[0].payload).toEqual({
+    event_id: deliveryId,
+    event: "booking.created",
+    created_at: expect.any(String),
+    booking: {
+      id: bookingId,
+      starts_at: slot.startsAt.toISOString(),
+      date: slot.date,
+      time: "12:00",
+      timezone: "Europe/Moscow",
+      duration_minutes: 60,
+      format: "group",
+      max_participants: 3,
+    },
+    calendar: { slug: calendar.slug, name: "Тихий час" },
+    client: { first_name: "Мария", last_name: "Котова", phone: client.phone },
+  });
+});
+
+test("a refused booking creates no event", async () => {
+  const { calendar, client } = await book();
+  const again = { calendarId: calendar.id, clientId: client.id, startsAt: slot.startsAt };
+  await createBooking({ ...again, firstName: "Мария", lastName: "Котова" });
+  const where = { booking: { calendarId: calendar.id } };
+  expect(await db.webhookDelivery.count({ where })).toBe(1);
+});
+
+describe("delivery", () => {
+  test("goes to the owner's address, signed with the calendar's own secret", async () => {
+    const { calendar, deliveryId } = await book(1);
+    await db.calendar.update({
+      where: { id: calendar.id },
+      data: { webhookUrl: URL_OWN, webhookSecret: "own-secret" },
+    });
+    answer({ status: 204 });
+    await deliverWebhook(deliveryId, [0, 0]);
+
+    const { url, body, headers, trusted } = lastCall();
+    expect([url, trusted]).toEqual([URL_OWN, false]);
+    expect(verifyWebhook("own-secret", headers, body)).toBe(true);
+    expect(verifyWebhook("secret", headers, body)).toBe(false);
+    expect(JSON.parse(body)).toEqual((await load(deliveryId)).payload);
+    expect(await load(deliveryId)).toMatchObject({
+      status: "DELIVERED",
+      attempts: 1,
+      responseCode: 204,
+      lastError: null,
+      url: URL_OWN,
+    });
+  });
+
+  test("is repeated and succeeds on the second attempt", async () => {
+    const { deliveryId } = await book();
+    answer({ status: 503 });
+    vi.mocked(postJson).mockImplementationOnce(async () => {
+      expect(await load(deliveryId)).toMatchObject({ status: "PENDING", attempts: 1, responseCode: 503 });
+      return { status: 200 };
+    });
+    await deliverWebhook(deliveryId, [0, 0]);
+    expect(await load(deliveryId)).toMatchObject({ status: "DELIVERED", attempts: 2, lastError: null });
+  });
+
+  test("fails after three attempts, and the booking stays", async () => {
+    const { deliveryId, bookingId } = await book();
+    answer({ status: 302 }, { error: "network" }, { error: "timeout" });
+    await deliverWebhook(deliveryId, [0, 0]);
+    expect(postJson).toHaveBeenCalledTimes(3);
+    expect(await load(deliveryId)).toMatchObject({
+      status: "FAILED",
+      attempts: 3,
+      responseCode: null,
+      lastError: "timeout",
+    });
+    expect((await db.booking.findUnique({ where: { id: bookingId } }))!.status).toBe("ACTIVE");
+  });
+
+  test("waits longer before each of the three usual attempts", async () => {
+    const { deliveryId } = await book();
+    const pauses: number[] = [];
+    const real = globalThis.setTimeout;
+    // The database driver has timers of its own; only the pauses are skipped.
+    const skip = (run: () => void, delay = 0) => {
+      if (delay !== 1_000 && delay !== 3_000) return real(run, delay);
+      pauses.push(delay);
+      return real(run, 0);
+    };
+    const timer = vi.spyOn(globalThis, "setTimeout").mockImplementation(skip as typeof setTimeout);
+    answer({ status: 500 }, { status: 500 }, { status: 500 });
+    await deliverWebhook(deliveryId);
+    timer.mockRestore();
+    expect(pauses).toEqual([1_000, 3_000]);
+    expect((await load(deliveryId)).attempts).toBe(3);
+  });
+
+  test("a forbidden address is not tried again", async () => {
+    const { deliveryId } = await book();
+    answer({ error: "blocked" });
+    await deliverWebhook(deliveryId, [0, 0]);
+    expect(postJson).toHaveBeenCalledTimes(1);
+    expect(await load(deliveryId)).toMatchObject({ status: "FAILED", lastError: "blocked" });
+  });
+
+  test("never throws, because nobody waits for it", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(deliverWebhook("unknown", [])).resolves.toBeUndefined();
+    expect(log).toHaveBeenCalledTimes(1);
+    log.mockRestore();
+  });
+});
+
+describe("the built-in receiver", () => {
+  const receive = (calendarId: string, headers: Headers, body: string) => {
+    headers.set("Content-Length", String(Buffer.byteLength(body)));
+    const request = new Request("https://zapishis.example/", { method: "POST", headers, body });
+    return POST(request, { params: Promise.resolve({ calendarId }) });
+  };
+
+  test("accepts what the service sends without an own address", async () => {
+    const { calendar, deliveryId } = await book();
+    answer({ status: 200 });
+    await deliverWebhook(deliveryId, []);
+    const { url, body, headers, trusted } = lastCall();
+    expect(url).toBe(`https://zapishis.example/api/mock-crm/${calendar.id}`);
+    expect(trusted).toBe(true);
+    expect((await receive(calendar.id, headers, body)).status).toBe(200);
+    expect((await receive(calendar.id, headers, `${body} `)).status).toBe(401);
+    expect((await receive("unknown", headers, body)).status).toBe(401);
+  });
+
+  test("refuses missing, old and oversized requests", async () => {
+    const { id } = await createCalendar(createSchedule());
+    const signed = (time: number, body = "{}") => {
+      const timestamp = String(Math.floor(time / 1000));
+      return new Headers({
+        "X-Webhook-Timestamp": timestamp,
+        "X-Webhook-Signature": signWebhook("secret", timestamp, body),
+      });
+    };
+    expect((await receive(id, signed(Date.now()), "{}")).status).toBe(200);
+    expect((await receive(id, new Headers(), "{}")).status).toBe(401);
+    expect((await receive(id, signed(Date.now() - 6 * 60_000), "{}")).status).toBe(401);
+    expect((await receive(id, signed(Date.now() + 6 * 60_000), "{}")).status).toBe(401);
+    expect((await receive(id, signed(NaN), "{}")).status).toBe(401);
+    const large = "x".repeat(20_001);
+    expect((await receive(id, signed(Date.now(), large), large)).status).toBe(413);
+  });
+});
+
+describe("settings", () => {
+  test("belong to the calendar from the session", async () => {
+    const [mine, other] = [await createCalendar(createSchedule()), await createCalendar(createSchedule())];
+    session.token = await signSession(mine.ownerId);
+    expect(await saveUrl(` ${URL_OWN} `)).toEqual({ ok: true });
+    await replaceSecret();
+    const settings = await getWebhookSettings(mine.id);
+    expect(settings.webhookUrl).toBe(URL_OWN);
+    expect(settings.webhookSecret).toMatch(/^[0-9a-f]{64}$/);
+    expect(await getWebhookSettings(other.id)).toEqual({ webhookUrl: null, webhookSecret: "secret" });
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/webhooks");
+
+    expect(await saveUrl("")).toEqual({ ok: true });
+    expect((await getWebhookSettings(mine.id)).webhookUrl).toBeNull();
+  });
+
+  test("a wrong address changes nothing", async () => {
+    const { id, ownerId } = await createCalendar(createSchedule());
+    session.token = await signSession(ownerId);
+    await saveUrl(URL_OWN);
+    expect(await saveUrl("http://crm.example/")).toEqual({ ok: false, code: "invalid" });
+    expect(await saveUrl(undefined)).toEqual({ ok: false, code: "invalid" });
+    vi.mocked(checkHost).mockResolvedValue("blocked");
+    expect(await saveUrl("https://inside.example/")).toEqual({ ok: false, code: "blocked" });
+    expect((await getWebhookSettings(id)).webhookUrl).toBe(URL_OWN);
+  });
+
+  test("a guest and a client cannot reach them", async () => {
+    const login = { digest: expect.stringContaining(";/login;") };
+    await expect(saveUrl(URL_OWN)).rejects.toMatchObject(login);
+    await expect(replaceSecret()).rejects.toMatchObject(login);
+    session.token = await signSession((await createClient()).id);
+    await expect(replaceSecret()).rejects.toMatchObject({ digest: expect.stringContaining(";/me;") });
+  });
+});

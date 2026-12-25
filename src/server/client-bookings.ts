@@ -1,5 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import { getCalendarName } from "@/lib/labels";
 import { toLocal } from "@/lib/slots";
 
 const HISTORY_LIMIT = 50;
@@ -19,9 +20,9 @@ const select = {
 } satisfies Prisma.BookingSelect;
 
 function toView({ calendar, ...booking }: Prisma.BookingGetPayload<{ select: typeof select }>) {
-  const { slug, timezone, businessName, owner } = calendar;
+  const { slug, timezone } = calendar;
   const { date, minute } = toLocal(booking.startsAt, timezone);
-  const name = businessName ?? `${owner.firstName} ${owner.lastName}`;
+  const name = getCalendarName(calendar);
   return { ...booking, date, startMinute: minute, timezone, slug, name };
 }
 

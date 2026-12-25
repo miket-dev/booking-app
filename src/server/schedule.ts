@@ -1,5 +1,6 @@
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import { getCalendarName } from "@/lib/labels";
 import { slotAt, toLocal, type Schedule } from "@/lib/slots";
 import { pickFreeSlug, toSlug } from "@/lib/slug";
 import { withCalendarLock, type Busy } from "./calendar-lock";
@@ -76,8 +77,6 @@ export async function saveSchedule(
         if (slots.length > 0) return { ok: false, code: "affected", slots };
       }
 
-      const { owner, businessName } = current;
-      const name = businessName ?? `${owner.firstName} ${owner.lastName}`;
       await tx.workingDay.deleteMany({ where: { calendarId } });
       await tx.slotCapacity.deleteMany({ where: { calendarId } });
       await tx.calendar.update({
@@ -86,7 +85,7 @@ export async function saveSchedule(
           timezone: schedule.timezone,
           capacity: schedule.capacity,
           // The link never changes: clients may already have it.
-          slug: current.slug ?? (await createSlug(tx, name)),
+          slug: current.slug ?? (await createSlug(tx, getCalendarName(current))),
           workingDays: { createMany: { data: schedule.workingDays } },
           slotCapacities: { createMany: { data: schedule.slotCapacities } },
         },

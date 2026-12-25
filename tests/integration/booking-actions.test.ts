@@ -3,6 +3,7 @@ import { bookAsGuest, bookAsUser } from "@/app/c/[slug]/actions";
 import type { CodeFormState } from "@/lib/code-form-state";
 import { db } from "@/lib/db";
 import * as booking from "@/server/booking";
+import * as webhookRequest from "@/server/webhook-request";
 import { readSession, signSession } from "@/server/session";
 import { addBookings, createCalendar, createClient, createSchedule, futureSlot } from "../factories";
 import { uniquePhone } from "../phone";
@@ -15,9 +16,16 @@ vi.mock("next/headers", () => ({
   }),
 }));
 
+// Outside a request there is no response to wait for; delivery has its own tests.
+const later = vi.hoisted(() => vi.fn());
+vi.mock("next/server", () => ({ after: later }));
+
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-beforeEach(() => jar.clear());
+beforeEach(() => {
+  jar.clear();
+  later.mockClear();
+});
 afterAll(() => db.$disconnect());
 
 const slot = futureSlot(12);
@@ -51,9 +59,17 @@ test("a new client books only with the right code", async () => {
   expect(wrong.errors.code).toBeTruthy();
   expect(await db.user.count({ where: { phone } })).toBe(0);
   expect(jar.size).toBe(0);
+  expect(later).not.toHaveBeenCalled();
 
   const done = bookAsGuest(START, createForm({ ...fields, code: "0000", capacity: "99" }));
   await expect(done).rejects.toMatchObject(redirectsTo(`/c/${slug}/done?id=`));
+  expect(later).toHaveBeenCalledTimes(1);
+  // What is left for later delivers the event of this very booking.
+  const send = vi.spyOn(webhookRequest, "postJson").mockResolvedValue({ status: 200 });
+  await later.mock.calls[0][0]();
+  send.mockRestore();
+  const deliveries = await db.webhookDelivery.findMany({ where: { booking: { calendarId: id } } });
+  expect(deliveries.map(({ status }) => status)).toEqual(["DELIVERED"]);
   const [booking, ...rest] = await find(id);
   expect(rest).toEqual([]);
   expect(booking).toMatchObject({ firstName: "Мария", startsAt: slot.startsAt, client: { phone } });

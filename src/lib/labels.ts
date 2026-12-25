@@ -1,6 +1,15 @@
 import { formatTime } from "./dates";
 import type { Schedule } from "./slots";
 
+type NamedCalendar = {
+  businessName: string | null;
+  owner: { firstName: string; lastName: string };
+};
+
+/** What clients see: the business name or the owner's own name. */
+export const getCalendarName = ({ businessName, owner }: NamedCalendar) =>
+  businessName ?? `${owner.firstName} ${owner.lastName}`;
+
 /** "Индивидуально" or "Группа до 8 человек". */
 export const formatCapacity = (capacity: number) =>
   capacity > 1 ? `Группа до ${capacity} человек` : "Индивидуально";
